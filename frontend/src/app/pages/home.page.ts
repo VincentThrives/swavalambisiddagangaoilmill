@@ -21,7 +21,7 @@ type UseText = Record<UseKey, { t: string; note: string }>;
 const EN = {
   altBasavanna: 'Basavanna', altSwamiji: 'Dr Shivakumara Swamiji',
   h1a: 'Pure oil, pressed ', h1b: 'the old way.',
-  heroP: 'Wood-pressed in Tumakuru from hand-picked seeds. No chemicals, no refining, nothing added. Straight from our mill to your kitchen.',
+  heroP: 'Wood-pressed in Tumakuru. No chemicals, no refining, nothing added.',
   chipReviews: '4.9 · 169+ Google reviews', chipDelivery: 'Free delivery above ₹2,500', chipPay: 'Secure UPI & card payment',
   seal: 'WOOD PRESSED · NO CHEMICALS · TUMAKURU · ',
   pills: ['Hand-picked seeds', 'Pressed fresh daily', '100% natural'],
@@ -94,7 +94,7 @@ const EN = {
 const KN: typeof EN = {
   altBasavanna: 'ಬಸವಣ್ಣ', altSwamiji: 'ಡಾ. ಶಿವಕುಮಾರ ಸ್ವಾಮೀಜಿ',
   h1a: 'ಹಳೆಯ ಪದ್ಧತಿಯಲ್ಲಿ ತೆಗೆದ ', h1b: 'ಶುದ್ಧ ಎಣ್ಣೆ.',
-  heroP: 'ಕೈಯಿಂದ ಆರಿಸಿದ ಬೀಜಗಳಿಂದ ತುಮಕೂರಿನಲ್ಲಿ ಮರದ ಗಾಣದಲ್ಲಿ ತೆಗೆದ ಎಣ್ಣೆ. ರಾಸಾಯನಿಕವಿಲ್ಲ, ರಿಫೈನ್ ಇಲ್ಲ, ಏನನ್ನೂ ಸೇರಿಸಿಲ್ಲ. ನೇರವಾಗಿ ನಮ್ಮ ಗಾಣದಿಂದ ನಿಮ್ಮ ಅಡುಗೆಮನೆಗೆ.',
+  heroP: 'ತುಮಕೂರಿನ ಮರದ ಗಾಣದ ಎಣ್ಣೆ. ರಾಸಾಯನಿಕವಿಲ್ಲ, ರಿಫೈನ್ ಇಲ್ಲ, ಏನನ್ನೂ ಸೇರಿಸಿಲ್ಲ.',
   chipReviews: '4.9 · 169+ Google ವಿಮರ್ಶೆಗಳು', chipDelivery: '₹2,500 ಮೇಲೆ ಉಚಿತ ಡೆಲಿವರಿ', chipPay: 'ಸುರಕ್ಷಿತ UPI, ಕಾರ್ಡ್ ಪಾವತಿ',
   seal: 'ಮರದ ಗಾಣ · ರಾಸಾಯನಿಕ ರಹಿತ · ತುಮಕೂರು · ',
   pills: ['ಕೈಯಾರೆ ಆರಿಸಿದ ಬೀಜ', 'ಪ್ರತಿದಿನ ತಾಜಾ', '100% ನೈಸರ್ಗಿಕ'],
@@ -501,10 +501,10 @@ const hasPhoto = (p: Product) => !!(p.variants[0]?.imageUrl || p.imageUrl)?.trim
     .saints img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; border: 2px solid var(--gold-300); background: #fff; box-shadow: 0 0 0 4px rgba(240,205,127,.12); }
     .saints img + img { margin-left: -14px; }
     .saints span { color: var(--gold-300); font-size: 15px; margin-left: 6px; }
-    h1 { font-size: clamp(34px, 5.2vw, 64px); letter-spacing: -.025em; line-height: 1.02; }
-    h1 span, h1 em { display: block; }
+    /* Headline and description each on one line (saves height so the oils sit higher). */
+    h1 { font-size: clamp(30px, 3.4vw, 50px); letter-spacing: -.02em; line-height: 1.1; white-space: nowrap; }
     h1 em { font-style: italic; font-weight: 500; padding: 0 6px .08em 0; }
-    .hero-copy p { margin: 16px 0 22px; opacity: .86; font-size: 17.5px; max-width: 520px; }
+    .hero-copy p { margin: 12px 0 18px; opacity: .86; font-size: 16.5px; white-space: nowrap; }
     /* One line: reviews · delivery · payment */
     .trust { display: flex; flex-wrap: nowrap; align-items: center; gap: 14px; font-size: 13.5px; color: rgba(255,255,255,.82); white-space: nowrap; }
     .trust span { display: inline-flex; align-items: center; gap: 7px; flex: none; }
@@ -712,7 +712,8 @@ const hasPhoto = (p: Product) => !!(p.variants[0]?.imageUrl || p.imageUrl)?.trim
     @media (max-width: 720px) {
       .hero { padding: 18px 0 112px; }
       .hero-copy p { display: none; }
-      h1 { margin-bottom: 12px; }
+      h1 { margin-bottom: 12px; white-space: normal; font-size: 32px; }
+      h1 em { display: block; white-space: nowrap; }
       .trust span:nth-child(n+2) { display: none; }
       .saints { margin-bottom: 10px; }
       .saints img { width: 30px; height: 30px; }
