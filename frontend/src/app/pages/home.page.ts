@@ -95,7 +95,7 @@ const KN: typeof EN = {
   altBasavanna: 'ಬಸವಣ್ಣ', altSwamiji: 'ಡಾ. ಶಿವಕುಮಾರ ಸ್ವಾಮೀಜಿ',
   h1a: 'ಹಳೆಯ ಪದ್ಧತಿಯಲ್ಲಿ ತೆಗೆದ ', h1b: 'ಶುದ್ಧ ಎಣ್ಣೆ.',
   heroP: 'ಕೈಯಿಂದ ಆರಿಸಿದ ಬೀಜಗಳಿಂದ ತುಮಕೂರಿನಲ್ಲಿ ಮರದ ಗಾಣದಲ್ಲಿ ತೆಗೆದ ಎಣ್ಣೆ. ರಾಸಾಯನಿಕವಿಲ್ಲ, ರಿಫೈನ್ ಇಲ್ಲ, ಏನನ್ನೂ ಸೇರಿಸಿಲ್ಲ. ನೇರವಾಗಿ ನಮ್ಮ ಗಾಣದಿಂದ ನಿಮ್ಮ ಅಡುಗೆಮನೆಗೆ.',
-  chipReviews: '4.9 · 169+ Google ವಿಮರ್ಶೆಗಳು', chipDelivery: '₹2,500 ಮೇಲ್ಪಟ್ಟ ಆರ್ಡರ್‌ಗೆ ಉಚಿತ ಡೆಲಿವರಿ', chipPay: 'ಸುರಕ್ಷಿತ UPI ಮತ್ತು ಕಾರ್ಡ್ ಪಾವತಿ',
+  chipReviews: '4.9 · 169+ Google ವಿಮರ್ಶೆಗಳು', chipDelivery: '₹2,500 ಮೇಲೆ ಉಚಿತ ಡೆಲಿವರಿ', chipPay: 'ಸುರಕ್ಷಿತ UPI, ಕಾರ್ಡ್ ಪಾವತಿ',
   seal: 'ಮರದ ಗಾಣ · ರಾಸಾಯನಿಕ ರಹಿತ · ತುಮಕೂರು · ',
   pills: ['ಕೈಯಾರೆ ಆರಿಸಿದ ಬೀಜ', 'ಪ್ರತಿದಿನ ತಾಜಾ', '100% ನೈಸರ್ಗಿಕ'],
   retry: 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ', soldOut: 'ಸ್ಟಾಕ್ ಇಲ್ಲ',
@@ -496,7 +496,7 @@ const hasPhoto = (p: Product) => !!(p.variants[0]?.imageUrl || p.imageUrl)?.trim
     @keyframes floatUp { 0% { transform: translateY(0) rotate(-45deg); opacity: 0; } 12% { opacity: .9; } 85% { opacity: .5; } 100% { transform: translateY(-340px) rotate(-45deg); opacity: 0; } }
 
     .hero-in { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 40px; }
-    .hero-copy { max-width: 640px; }
+    .hero-copy { max-width: 680px; min-width: 0; }
     .saints { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
     .saints img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; border: 2px solid var(--gold-300); background: #fff; box-shadow: 0 0 0 4px rgba(240,205,127,.12); }
     .saints img + img { margin-left: -14px; }
@@ -505,9 +505,10 @@ const hasPhoto = (p: Product) => !!(p.variants[0]?.imageUrl || p.imageUrl)?.trim
     h1 span, h1 em { display: block; }
     h1 em { font-style: italic; font-weight: 500; padding: 0 6px .08em 0; }
     .hero-copy p { margin: 16px 0 22px; opacity: .86; font-size: 17.5px; max-width: 520px; }
-    .trust { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; font-size: 13.5px; color: rgba(255,255,255,.82); }
-    .trust span { display: inline-flex; align-items: center; gap: 7px; }
-    .trust span + span::before { content: ''; width: 4px; height: 4px; border-radius: 50%; background: var(--gold-500); margin-right: 11px; opacity: .8; }
+    /* One line: reviews · delivery · payment */
+    .trust { display: flex; flex-wrap: nowrap; align-items: center; gap: 14px; font-size: 13.5px; color: rgba(255,255,255,.82); white-space: nowrap; }
+    .trust span { display: inline-flex; align-items: center; gap: 7px; flex: none; }
+    .trust span + span::before { content: ''; width: 4px; height: 4px; border-radius: 50%; background: var(--gold-500); margin-right: 7px; opacity: .8; }
     .trust app-icon { color: var(--gold-300); }
 
     .stage { position: relative; width: 470px; height: 400px; flex: none; margin: -10px 0 -20px; }
@@ -693,6 +694,10 @@ const hasPhoto = (p: Product) => !!(p.variants[0]?.imageUrl || p.imageUrl)?.trim
     .bulk-cta { display: flex; gap: 10px; flex-wrap: wrap; }
     .call-btn { background: rgba(255,255,255,.1); color: #fff; border: 1px solid rgba(255,255,255,.25); }
 
+    /* Small laptops: shrink the can showcase so the one-line trust row never runs into it. */
+    @media (max-width: 1260px) { .stage { zoom: .8; } }
+    @media (max-width: 1120px) { .stage { zoom: .64; } .hero-in { gap: 24px; } }
+    @media (max-width: 1060px) { .stage { zoom: .56; } }
     @media (max-width: 1000px) {
       .grid { grid-template-columns: repeat(2, 1fr); }
       .stage { display: none; }
