@@ -114,6 +114,15 @@ Signature checks are unit-tested in `backend/src/test/.../RazorpayGatewayTest.ja
 
 Frontend: set `apiBase` in `src/environments/environment.prod.ts` to the deployed API URL, then `npm run build` (output: `dist/frontend/browser`).
 
+## Deploy on Render (Blueprint)
+1. Create the MongoDB Atlas database first (next section) and copy its connection string.
+2. Render dashboard → **New → Blueprint** → pick this repository (branch `main`). `render.yaml` creates:
+   - **siddaganga-oil-mill-api**: the API, a Docker web service built from `backend/Dockerfile` (Singapore region).
+   - **swavalambi-siddaganga-oil-mill**: the storefront, a static site built from `frontend/`, with every page address rewritten to `index.html`.
+3. Render asks for the secret values: `MONGODB_URI`, `JWT_SECRET` (64+ random characters), `ADMIN_USERNAME`/`ADMIN_PASSWORD`, `SUPERADMIN_USERNAME`/`SUPERADMIN_PASSWORD`. Payment keys can stay empty until the mill has them.
+4. After the first deploy, check the two addresses Render gave. If they are not `https://siddaganga-oil-mill-api.onrender.com` and `https://swavalambi-siddaganga-oil-mill.onrender.com` (names already taken), update `apiBase` in `frontend/src/environments/environment.prod.ts` and the API's `SITE_URL` / `CORS_ORIGINS`, then redeploy.
+5. Free web services sleep after 15 minutes without visitors; the first request then takes about a minute. Use a paid instance for the live shop.
+
 ## MongoDB Atlas (production database)
 1. At <https://cloud.mongodb.com> create a project and a cluster (the free M0 tier is enough to start). Pick the **Mumbai (ap-south-1)** region, close to Tumakuru.
 2. **Database Access**: add a database user with a strong password (role: read and write to any database).

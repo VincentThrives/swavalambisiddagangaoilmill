@@ -1,0 +1,93 @@
+# Render Blueprint: New > Blueprint > pick this repository.
+# Creates the API (Docker web service) and the storefront (static site).
+# The database is MongoDB Atlas (Render does not host MongoDB): paste its connection string into MONGODB_URI.
+# Values marked "sync: false" are asked for when the Blueprint is created and are never stored in git.
+
+services:
+  # ---- API: Spring Boot, built from backend/Dockerfile ----
+  - type: web
+    name: siddaganga-oil-mill-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    region: singapore
+    plan: free
+    branch: main
+    autoDeploy: true
+    healthCheckPath: /actuator/health
+    buildFilter:
+      paths:
+        - backend/**
+    envVars:
+      # MongoDB Atlas connection string WITH the database name, e.g.
+      # mongodb+srv://<user>:<password>@<cluster>.mongodb.net/oilmill?retryWrites=true&w=majority
+      - key: MONGODB_URI
+        sync: false
+      # At least 64 random characters.
+      - key: JWT_SECRET
+        sync: false
+      # Mill login (/admin). The server refuses to start with the public development passwords.
+      - key: ADMIN_USERNAME
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      # Hidden owner login (/superadmin).
+      - key: SUPERADMIN_USERNAME
+        sync: false
+      - key: SUPERADMIN_PASSWORD
+        sync: false
+      # Where PhonePe sends customers back after paying, and which sites may call this API.
+      # If Render gives the static site a different address, or a custom domain is added, update these.
+      - key: SITE_URL
+        value: https://swavalambi-siddaganga-oil-mill.onrender.com
+      - key: CORS_ORIGINS
+        value: https://swavalambi-siddaganga-oil-mill.onrender.com,https://www.swavalambisiddagangaoilmill.com,https://swavalambisiddagangaoilmill.com
+      # Payments: fill in when the mill has its keys (leave empty until then; checkout says payment is unavailable).
+      - key: PHONEPE_ENV
+        value: sandbox
+      - key: PHONEPE_CLIENT_ID
+        sync: false
+      - key: PHONEPE_CLIENT_SECRET
+        sync: false
+      - key: PHONEPE_CLIENT_VERSION
+        value: "1"
+      - key: PHONEPE_WEBHOOK_USERNAME
+        sync: false
+      - key: PHONEPE_WEBHOOK_PASSWORD
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+
+  # ---- Storefront: Angular, served as static files ----
+  - type: web
+    name: swavalambi-siddaganga-oil-mill
+    runtime: static
+    branch: main
+    autoDeploy: true
+    buildCommand: cd frontend && npm ci && npx ng build
+    staticPublishPath: ./frontend/dist/frontend/browser
+    buildFilter:
+      paths:
+        - frontend/**
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+    routes:
+      # Single-page app: send every page address (/oil/..., /checkout, /superadmin) to index.html.
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: SAMEORIGIN
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /img/*
+        name: Cache-Control
+        value: public, max-age=604800
