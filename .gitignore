@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.angular/
+target/
+backend/data/
+*.log
+coverage/
+out-tsc/
+.env
+.env.*
+*.pem
+*.key
+.vscode/
+.idea/
