@@ -47,11 +47,11 @@ describe('HomePage', () => {
     expect(el.querySelector('.alert-err')).not.toBeNull();
   });
 
-  it('quick-order view lists every oil in every size', () => {
+  it('has no extra buttons or view switch above the oils (removed on request)', () => {
     loadOils();
-    [...el.querySelectorAll<HTMLButtonElement>('.view-toggle button')][1].click();
-    fixture.detectChanges();
-    expect(el.querySelectorAll('.qrow').length).toBe(12);
+    expect(el.querySelector('.hero-cta')).toBeNull();
+    expect(el.querySelector('.view-toggle')).toBeNull();
+    expect(el.querySelector('.shop-head')).toBeNull();
   });
 
   describe('oil finder', () => {

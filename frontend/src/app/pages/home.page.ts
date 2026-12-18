@@ -24,11 +24,8 @@ const EN = {
   heroP: 'Wood-pressed in Tumakuru from hand-picked seeds. No chemicals, no refining, nothing added. Straight from our mill to your kitchen.',
   chipReviews: '4.9 · 169+ Google reviews', chipDelivery: 'Free delivery above ₹2,500', chipPay: 'Secure UPI & card payment',
   seal: 'WOOD PRESSED · NO CHEMICALS · TUMAKURU · ',
-  shopNow: 'Shop the oils', waShort: 'Order on WhatsApp',
   pills: ['Hand-picked seeds', 'Pressed fresh daily', '100% natural'],
-  chooseOil: 'Choose your oil', chooseOilSub: 'Tap a size, set the quantity and order. Takes 30 seconds.',
-  viewCards: '▦ Cards', viewQuick: '☰ Quick order', retry: 'Retry',
-  qOil: 'Oil', qSize: 'Size', qPrice: 'Price', qQty: 'Qty in cart', soldOut: 'Sold out', add: '+ Add', cans: 'cans', checkout: 'Checkout →',
+  retry: 'Retry', soldOut: 'Sold out',
   waTitle: 'Prefer to order by chat?', waText: "Send us your list on WhatsApp and we'll confirm in minutes.",
   waMsg: 'Hello Siddaganga Oil Mill, I would like to order:\n- ', waBtn: 'Order on WhatsApp',
   promises: [
@@ -100,11 +97,8 @@ const KN: typeof EN = {
   heroP: 'ಕೈಯಿಂದ ಆರಿಸಿದ ಬೀಜಗಳಿಂದ ತುಮಕೂರಿನಲ್ಲಿ ಮರದ ಗಾಣದಲ್ಲಿ ತೆಗೆದ ಎಣ್ಣೆ. ರಾಸಾಯನಿಕವಿಲ್ಲ, ರಿಫೈನ್ ಇಲ್ಲ, ಏನನ್ನೂ ಸೇರಿಸಿಲ್ಲ. ನೇರವಾಗಿ ನಮ್ಮ ಗಾಣದಿಂದ ನಿಮ್ಮ ಅಡುಗೆಮನೆಗೆ.',
   chipReviews: '4.9 · 169+ Google ವಿಮರ್ಶೆಗಳು', chipDelivery: '₹2,500 ಮೇಲ್ಪಟ್ಟ ಆರ್ಡರ್‌ಗೆ ಉಚಿತ ಡೆಲಿವರಿ', chipPay: 'ಸುರಕ್ಷಿತ UPI ಮತ್ತು ಕಾರ್ಡ್ ಪಾವತಿ',
   seal: 'ಮರದ ಗಾಣ · ರಾಸಾಯನಿಕ ರಹಿತ · ತುಮಕೂರು · ',
-  shopNow: 'ಎಣ್ಣೆಗಳನ್ನು ನೋಡಿ', waShort: 'ವಾಟ್ಸ್‌ಆ್ಯಪ್ ಆರ್ಡರ್',
   pills: ['ಕೈಯಾರೆ ಆರಿಸಿದ ಬೀಜ', 'ಪ್ರತಿದಿನ ತಾಜಾ', '100% ನೈಸರ್ಗಿಕ'],
-  chooseOil: 'ನಿಮ್ಮ ಎಣ್ಣೆ ಆಯ್ಕೆಮಾಡಿ', chooseOilSub: 'ಅಳತೆ ಆರಿಸಿ, ಪ್ರಮಾಣ ಹಾಕಿ, ಆರ್ಡರ್ ಮಾಡಿ. 30 ಸೆಕೆಂಡು ಸಾಕು.',
-  viewCards: '▦ ಕಾರ್ಡ್', viewQuick: '☰ ತ್ವರಿತ ಆರ್ಡರ್', retry: 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',
-  qOil: 'ಎಣ್ಣೆ', qSize: 'ಅಳತೆ', qPrice: 'ಬೆಲೆ', qQty: 'ಕಾರ್ಟ್‌ನಲ್ಲಿ', soldOut: 'ಸ್ಟಾಕ್ ಇಲ್ಲ', add: '+ ಸೇರಿಸಿ', cans: 'ಕ್ಯಾನ್', checkout: 'ಚೆಕ್‌ಔಟ್ →',
+  retry: 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ', soldOut: 'ಸ್ಟಾಕ್ ಇಲ್ಲ',
   waTitle: 'ಚಾಟ್ ಮೂಲಕ ಆರ್ಡರ್ ಮಾಡಬೇಕೆ?', waText: 'ನಿಮ್ಮ ಪಟ್ಟಿಯನ್ನು ವಾಟ್ಸ್‌ಆ್ಯಪ್‌ನಲ್ಲಿ ಕಳುಹಿಸಿ, ಕೆಲವೇ ನಿಮಿಷಗಳಲ್ಲಿ ದೃಢಪಡಿಸುತ್ತೇವೆ.',
   waMsg: 'ನಮಸ್ಕಾರ ಸಿದ್ಧಗಂಗಾ ಎಣ್ಣೆ ಗಾಣ, ನಾನು ಇವುಗಳನ್ನು ಆರ್ಡರ್ ಮಾಡಬೇಕು:\n- ', waBtn: 'ವಾಟ್ಸ್‌ಆ್ಯಪ್‌ನಲ್ಲಿ ಆರ್ಡರ್ ಮಾಡಿ',
   promises: [
@@ -193,13 +187,6 @@ const hasPhoto = (p: Product) => !!(p.variants[0]?.imageUrl || p.imageUrl)?.trim
           </div>
           <h1><span>{{ t.h1a }}</span><em class="gold-text">{{ t.h1b }}</em></h1>
           <p>{{ t.heroP }}</p>
-          <div class="hero-cta">
-            <a routerLink="/" fragment="oils" class="btn btn-gold btn-lg">{{ t.shopNow }} <app-icon name="arrow" [size]="18" /></a>
-            <a class="btn btn-glass btn-lg" [href]="wa(t.waMsg)" target="_blank" rel="noopener">
-              <svg viewBox="0 0 32 32" width="19" height="19" aria-hidden="true"><path fill="currentColor" d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3Zm0 23.7c-2 0-4-.5-5.7-1.6l-.4-.2-3.9 1 1-3.8-.3-.4A10.7 10.7 0 1 1 16 26.7Zm5.9-8c-.3-.2-1.9-1-2.2-1-.3-.2-.5-.2-.7.1l-1 1.3c-.2.2-.4.2-.7.1a8.8 8.8 0 0 1-4.4-3.8c-.3-.6.3-.5 1-1.7.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6 0-.9.4-.3.3-1.2 1.1-1.2 2.8s1.2 3.2 1.4 3.5c.2.2 2.3 3.6 5.7 5 2.1.9 3 1 4 .8.7-.1 1.9-.8 2.2-1.5.3-.8.3-1.4.2-1.5 0-.2-.3-.3-.6-.4Z"/></svg>
-              {{ t.waShort }}
-            </a>
-          </div>
           <div class="trust">
             <span><app-icon name="star" [size]="15" /> {{ t.chipReviews }}</span>
             <span><app-icon name="truck" [size]="16" /> {{ t.chipDelivery }}</span>
@@ -230,17 +217,6 @@ const hasPhoto = (p: Product) => !!(p.variants[0]?.imageUrl || p.imageUrl)?.trim
     <!-- SHOP -->
     <section id="oils" class="shop">
       <div class="wrap">
-        <div class="shop-head">
-          <div>
-            <h2>{{ t.chooseOil }}</h2>
-            <p>{{ t.chooseOilSub }}</p>
-          </div>
-          <div class="view-toggle" role="tablist">
-            <button role="tab" [class.on]="view() === 'cards'" (click)="view.set('cards')">{{ t.viewCards }}</button>
-            <button role="tab" [class.on]="view() === 'list'" (click)="view.set('list')">{{ t.viewQuick }}</button>
-          </div>
-        </div>
-
         @if (error()) {
           <div class="alert alert-err">{{ error() }} <button class="btn btn-ghost" (click)="load()">{{ t.retry }}</button></div>
         }
@@ -249,48 +225,10 @@ const hasPhoto = (p: Product) => !!(p.variants[0]?.imageUrl || p.imageUrl)?.trim
           <div class="grid">
             @for (i of [1,2,3,4,5,6]; track i) { <div class="skeleton" style="height: 470px"></div> }
           </div>
-        } @else if (view() === 'cards') {
+        } @else {
           <div class="grid">
             @for (p of products(); track p.id; let i = $index) {
               <app-product-card [product]="p" class="reveal" [style.animation-delay.ms]="i * 70" />
-            }
-          </div>
-        } @else {
-          <!-- Quick order: every oil and size on one screen, for regular customers -->
-          <div class="quick card">
-            <div class="qhead"><span>{{ t.qOil }}</span><span>{{ t.qSize }}</span><span>{{ t.qPrice }}</span><span>{{ t.qQty }}</span></div>
-            @for (p of products(); track p.id) {
-              @let pt = i18n.product(p);
-              @for (v of p.variants; track v.id) {
-                <div class="qrow">
-                  <a [routerLink]="['/oil', p.slug]" class="qname">
-                    <img [src]="(v.imageUrl || p.imageUrl) | cdn: 60 : (p | oilArt: v.size)" alt="" loading="lazy">
-                    <span><b>{{ pt.name }}</b><small [class.kn]="!i18n.isKn()">{{ pt.altName }}</small></span>
-                  </a>
-                  <span class="qsize">{{ v.size }}</span>
-                  <span>
-                    <span class="price">{{ v.price | inr }}</span>
-                    @if (v.mrp > v.price) { <span class="mrp">{{ v.mrp | inr }}</span> }
-                  </span>
-                  @if (!v.inStock) {
-                    <span class="sold">{{ t.soldOut }}</span>
-                  } @else if (cart.qtyOf(v.id) === 0) {
-                    <button class="btn btn-ghost add" (click)="cart.add(p, v)">{{ t.add }}</button>
-                  } @else {
-                    <div class="stepper">
-                      <button (click)="cart.setQty(v.id, cart.qtyOf(v.id) - 1)">−</button>
-                      <span>{{ cart.qtyOf(v.id) }}</span>
-                      <button (click)="cart.setQty(v.id, cart.qtyOf(v.id) + 1)">+</button>
-                    </div>
-                  }
-                </div>
-              }
-            }
-            @if (cart.count() > 0) {
-              <div class="qfoot">
-                <span>{{ cart.count() }} {{ t.cans }} · <b>{{ cart.subtotal() | inr }}</b></span>
-                <a routerLink="/checkout" class="btn btn-gold">{{ t.checkout }}</a>
-              </div>
             }
           </div>
         }
@@ -545,7 +483,7 @@ const hasPhoto = (p: Product) => !!(p.variants[0]?.imageUrl || p.imageUrl)?.trim
     .hero { position: relative; background:
         radial-gradient(60% 90% at 88% 10%, rgba(217,164,65,.22) 0%, transparent 60%),
         radial-gradient(120% 140% at 85% 0%, #2d5a3e 0%, var(--green-800) 45%, var(--green-900) 100%);
-      color: #fff; padding: 34px 0 110px; overflow: hidden; }
+      color: #fff; padding: 34px 0 128px; overflow: hidden; }
     .hero::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .5;
       background-image: radial-gradient(rgba(240,205,127,.18) 1px, transparent 1px); background-size: 22px 22px;
       mask-image: linear-gradient(100deg, transparent 35%, #000 75%); -webkit-mask-image: linear-gradient(100deg, transparent 35%, #000 75%); }
@@ -567,12 +505,6 @@ const hasPhoto = (p: Product) => !!(p.variants[0]?.imageUrl || p.imageUrl)?.trim
     h1 span, h1 em { display: block; }
     h1 em { font-style: italic; font-weight: 500; padding: 0 6px .08em 0; }
     .hero-copy p { margin: 16px 0 22px; opacity: .86; font-size: 17.5px; max-width: 520px; }
-    .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 22px; }
-    .hero-cta .btn { gap: 10px; }
-    .hero-cta .btn-gold { box-shadow: 0 14px 30px -12px rgba(231,181,78,.7); }
-    .btn-glass { background: rgba(255,255,255,.08); color: #fff; border: 1px solid rgba(255,255,255,.28); backdrop-filter: blur(8px); }
-    .btn-glass:hover { background: rgba(255,255,255,.16); border-color: rgba(240,205,127,.6); }
-    .btn-glass svg { color: #5fd37f; }
     .trust { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; font-size: 13.5px; color: rgba(255,255,255,.82); }
     .trust span { display: inline-flex; align-items: center; gap: 7px; }
     .trust span + span::before { content: ''; width: 4px; height: 4px; border-radius: 50%; background: var(--gold-500); margin-right: 11px; opacity: .8; }
@@ -612,28 +544,10 @@ const hasPhoto = (p: Product) => !!(p.variants[0]?.imageUrl || p.imageUrl)?.trim
     @keyframes spin { to { transform: rotate(360deg); } }
 
     /* ---------- shop ---------- */
-    .shop { margin-top: -78px; position: relative; z-index: 3; padding-bottom: 30px; }
-    .shop-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 18px; color: #fff; }
-    .shop-head h2 { font-size: 28px; }
-    .shop-head p { opacity: .8; font-size: 14.5px; }
-    .view-toggle { display: flex; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2); border-radius: 999px; padding: 4px; backdrop-filter: blur(6px); }
-    .view-toggle button { border: 0; background: transparent; color: #fff; padding: 8px 14px; border-radius: 999px; cursor: pointer; font-weight: 600; font-size: 13.5px; transition: background .2s, color .2s; }
-    .view-toggle button.on { background: #fff; color: var(--green-800); }
+    .shop { margin-top: -84px; position: relative; z-index: 3; padding-bottom: 30px; }
     .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
 
-    .quick { padding: 6px 0; overflow: hidden; }
-    .qhead, .qrow { display: grid; grid-template-columns: 2fr .6fr 1fr 1fr; align-items: center; gap: 12px; padding: 10px 18px; }
-    .qhead { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 700; border-bottom: 1px solid var(--line); }
-    .qrow { border-bottom: 1px dashed var(--line); transition: background .15s; }
-    .qrow:hover { background: #fffaf0; }
-    .qname { display: flex; align-items: center; gap: 12px; }
-    .qname img { width: 48px; height: 48px; border-radius: 12px; object-fit: cover; }
-    .qname small { display: block; color: var(--gold-600); font-size: 12.5px; }
-    .qsize { font-weight: 700; background: var(--sand); padding: 4px 10px; border-radius: 8px; justify-self: start; }
-    .qrow .price { margin-right: 6px; }
-    .add { height: 38px; justify-self: start; }
     .sold { color: var(--muted); font-size: 14px; }
-    .qfoot { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; background: var(--gold-100); }
 
     .wa-strip { margin-top: 26px; display: flex; align-items: center; gap: 16px; padding: 16px 18px 16px 16px; border-radius: 20px; background: linear-gradient(90deg, #e3f7ea, #f1fbf4); border: 1px solid #c8ecd5; }
     .wa-ic { width: 44px; height: 44px; border-radius: 14px; background: #25d366; color: #fff; display: grid; place-items: center; flex: none; box-shadow: 0 8px 18px -8px rgba(37,211,102,.8); }
@@ -791,26 +705,14 @@ const hasPhoto = (p: Product) => !!(p.variants[0]?.imageUrl || p.imageUrl)?.trim
       .uses button:hover { transform: none; }
     }
     @media (max-width: 720px) {
-      .hero { padding: 18px 0 150px; }
+      .hero { padding: 18px 0 112px; }
       .hero-copy p { display: none; }
       h1 { margin-bottom: 12px; }
-      .hero-cta { display: none; }
       .trust span:nth-child(n+2) { display: none; }
       .saints { margin-bottom: 10px; }
       .saints img { width: 30px; height: 30px; }
-      .shop { margin-top: -138px; }
-      .shop-head { flex-wrap: wrap; align-items: center; gap: 10px; }
-      .shop-head h2 { font-size: 24px; }
-      .shop-head p { font-size: 13px; }
-      .view-toggle button { padding: 7px 11px; font-size: 13px; }
+      .shop { margin-top: -84px; }
       .grid { grid-template-columns: 1fr; gap: 16px; }
-      .qhead { display: none; }
-      .qrow { grid-template-columns: 1fr auto; grid-template-areas: 'n n' 's p' 'a a'; padding: 12px 14px; row-gap: 8px; }
-      .qrow > :nth-child(1) { grid-area: n; }
-      .qrow > :nth-child(2) { grid-area: s; }
-      .qrow > :nth-child(3) { grid-area: p; justify-self: end; }
-      .qrow > :nth-child(4) { grid-area: a; justify-self: stretch; }
-      .add { width: 100%; }
       .wa-strip { flex-wrap: wrap; }
       .gallery-sec { padding: 56px 0 10px; }
       .track figure { width: 220px; height: 160px; }
@@ -861,7 +763,6 @@ export class HomePage implements OnInit {
   products = signal<Product[]>([]);
   loading = signal(true);
   error = signal<string | null>(null);
-  view = signal<'cards' | 'list'>('cards');
 
   /** Three cans for the hero showcase, best seller in the middle. */
   /** Process photos mixed with the product shots, for the moving strip. */
