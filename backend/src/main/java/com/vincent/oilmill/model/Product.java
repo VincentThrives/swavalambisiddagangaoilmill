@@ -1,21 +1,22 @@
 package com.vincent.oilmill.model;
 
-import jakarta.persistence.*;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.Indexed;
+import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.util.ArrayList;
 import java.util.List;
 
-@Entity
-@Table(name = "products")
+/** An oil, with its can sizes stored inside it (5L, 15L). */
+@Document("products")
 public class Product {
+    /** Numeric id kept from the SQL version, so links, carts and the admin page are unchanged. */
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     public Long id;
 
-    @Column(unique = true, nullable = false)
+    @Indexed(unique = true)
     public String slug;
 
-    @Column(nullable = false)
     public String name;
 
     /** Kannada name shown under the English name. */
@@ -23,7 +24,6 @@ public class Product {
 
     public String tagline;
 
-    @Column(length = 2000)
     public String description;
 
     /** Short "best for" text, e.g. "Deep frying, tadka, chutneys". */
@@ -38,16 +38,12 @@ public class Product {
     public String badge;
 
     public int sortOrder;
+
     public boolean active = true;
 
-    @ElementCollection(fetch = FetchType.EAGER)
-    @CollectionTable(name = "product_benefits", joinColumns = @JoinColumn(name = "product_id"))
-    @Column(name = "benefit")
-    @OrderColumn(name = "pos")
     public List<String> benefits = new ArrayList<>();
 
-    @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
-    @OrderBy("litres ASC")
+    /** Sizes, smallest first. Each size has its own numeric id (used by carts and orders). */
     public List<Variant> variants = new ArrayList<>();
 
     public Variant addVariant(String size, double litres, int price, int mrp, String imageUrl) {
@@ -57,7 +53,6 @@ public class Product {
         v.price = price;
         v.mrp = mrp;
         v.imageUrl = imageUrl;
-        v.product = this;
         variants.add(v);
         return v;
     }

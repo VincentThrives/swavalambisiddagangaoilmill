@@ -4,7 +4,7 @@ A new storefront and order system for <https://www.swavalambisiddagangaoilmill.c
 
 - **Frontend:** Angular 18 (standalone components, signals), `frontend/`, dev port **4220**
 - **Backend:** Spring Boot 3.3 / Java 21, JPA, JWT admin auth, `backend/`, port **8095**
-- **Database:** H2 file DB by default (`backend/data/`), with no setup needed. Set `DB_URL`/`DB_USER`/`DB_PASSWORD` for PostgreSQL in production.
+- **Database:** MongoDB. Locally it uses a MongoDB server on this machine (`mongodb://localhost:27017/oilmill`); in production set `MONGODB_URI` to a MongoDB Atlas connection string. Products keep their sizes inside them and orders keep their items inside them; numeric ids (products, sizes, orders) come from a small `counters` collection, so the website's ids are stable.
 
 ## What customers get
 - Oils on screen the moment the page opens (short hero; the product grid overlaps it).
@@ -41,6 +41,7 @@ Customers can sign up and log in with their **mobile number + password** (header
 Security: passwords are BCrypt-hashed; login locks for 15 minutes after 5 wrong attempts; customer tokens last 30 days (`app.jwt.customer-ttl-days`) and carry a CUSTOMER role, so they can never open `/api/admin/**`. Forgotten passwords: the customer calls the mill (an OTP reset needs an SMS provider such as MSG91, not set up yet).
 
 ## Run locally
+Needs MongoDB Community Server running locally (Windows service "MongoDB", port 27017). The oils are added automatically on first start.
 ```powershell
 cd backend; .\mvnw.cmd -DskipTests package; java -jar target\siddaganga-oil-mill.jar
 ```
@@ -50,7 +51,7 @@ cd frontend; npm install; npm start
 Open http://localhost:4220. The dev server proxies `/api` to `localhost:8095`.
 
 ## Tests
-Backend (39 tests): logins, super admin and admin team rules, customer accounts, order totals and delivery fee, tracking, test-mode payment, login lockout, payment signatures. It uses a throwaway in-memory database, so your data is untouched.
+Backend (44 tests): logins, super admin and admin team rules, customer accounts, order totals and delivery fee, tracking, test-mode payment, product photos, login lockout, payment signatures, and the production password guard. They need the local MongoDB running; each run uses its own throwaway database (`oilmill_test_…`) and deletes it afterwards, so your data is untouched.
 ```powershell
 cd backend; .\mvnw.cmd test
 ```
@@ -101,7 +102,7 @@ Signature checks are unit-tested in `backend/src/test/.../RazorpayGatewayTest.ja
 | `PORT` | HTTP port (Render sets this) |
 | `JWT_SECRET` | ≥ 64 characters, required |
 | `ADMIN_USERNAME`, `ADMIN_PASSWORD` | Mill login |
-| `DB_URL`, `DB_USER`, `DB_PASSWORD` | e.g. `jdbc:postgresql://…` |
+| `MONGODB_URI` | MongoDB Atlas connection string **including the database name**, e.g. `mongodb+srv://<user>:<password>@<cluster>.mongodb.net/oilmill?retryWrites=true&w=majority` |
 | `SITE_URL` | Public storefront address; PhonePe returns customers to `SITE_URL/payment/return` |
 | `PHONEPE_CLIENT_ID`, `PHONEPE_CLIENT_SECRET`, `PHONEPE_CLIENT_VERSION` | PhonePe Business dashboard → Developer Settings |
 | `PHONEPE_ENV` | `sandbox` (default, no real money) or `production` |
@@ -112,6 +113,12 @@ Signature checks are unit-tested in `backend/src/test/.../RazorpayGatewayTest.ja
 | `CORS_ORIGINS` | Comma-separated frontend origins, e.g. `https://www.swavalambisiddagangaoilmill.com` |
 
 Frontend: set `apiBase` in `src/environments/environment.prod.ts` to the deployed API URL, then `npm run build` (output: `dist/frontend/browser`).
+
+## MongoDB Atlas (production database)
+1. At <https://cloud.mongodb.com> create a project and a cluster (the free M0 tier is enough to start). Pick the **Mumbai (ap-south-1)** region, close to Tumakuru.
+2. **Database Access**: add a database user with a strong password (role: read and write to any database).
+3. **Network Access**: allow the server to connect. Render's free web services have no fixed IP, so add `0.0.0.0/0` (access is still protected by the user and password), or use the outbound IPs Render lists for a paid service.
+4. **Connect → Drivers**: copy the `mongodb+srv://…` string, put in the password, and add `/oilmill` before the `?`. Set it as `MONGODB_URI` on the server. The oils, indexes and first admin are created on first start.
 
 ## Pricing rules
 - Prices are always calculated on the server from the database, never trusted from the browser.

@@ -14,7 +14,6 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -72,11 +71,11 @@ public class StaffService implements ApplicationRunner {
 
     /** First start: turn ADMIN_USERNAME / ADMIN_PASSWORD into the first admin account, so the existing login keeps working. */
     @Override
-    @Transactional
     public void run(ApplicationArguments args) {
         if (staff.count() == 0 && !firstAdminUser.isBlank() && !firstAdminPass.isBlank()) {
             StaffUser s = new StaffUser();
             s.username = firstAdminUser.trim();
+            s.usernameKey = s.username.toLowerCase();
             s.name = "Mill admin";
             s.passwordHash = encoder.encode(firstAdminPass);
             staff.save(s);
@@ -90,7 +89,7 @@ public class StaffService implements ApplicationRunner {
     public StaffSession adminLogin(String username, String password) {
         String key = "admin:" + username.trim().toLowerCase();
         throttle.check(key);
-        StaffUser s = staff.findByUsernameIgnoreCase(username.trim()).orElse(null);
+        StaffUser s = staff.findByUsernameKey(username.trim().toLowerCase()).orElse(null);
         boolean ok = encoder.matches(password, s != null ? s.passwordHash : dummyHash) && s != null;
         if (!ok) {
             throttle.failed(key);
@@ -123,21 +122,18 @@ public class StaffService implements ApplicationRunner {
     public List<StaffUser> list() {
         return staff.findAllByOrderByCreatedAtAsc();
     }
-
-    @Transactional
     public StaffUser create(NewAdmin n) {
         String username = n.username().trim();
-        if (staff.existsByUsernameIgnoreCase(username) || username.equalsIgnoreCase(superUser)) {
+        if (staff.existsByUsernameKey(username.toLowerCase()) || username.equalsIgnoreCase(superUser)) {
             throw new ApiException(HttpStatus.CONFLICT, "That username is already taken");
         }
         StaffUser s = new StaffUser();
         s.username = username;
+        s.usernameKey = username.toLowerCase();
         s.name = n.name().trim();
         s.passwordHash = encoder.encode(n.password());
         return staff.save(s);
     }
-
-    @Transactional
     public StaffUser update(long id, UpdateAdmin u) {
         StaffUser s = find(id);
         if (u.name() != null && !u.name().isBlank()) s.name = u.name().trim();
@@ -147,16 +143,12 @@ public class StaffService implements ApplicationRunner {
         }
         return staff.save(s);
     }
-
-    @Transactional
     public void resetPassword(long id, String password) {
         StaffUser s = find(id);
         s.passwordHash = encoder.encode(password);
         s.tokenVersion++; // old sessions stop working
         staff.save(s);
     }
-
-    @Transactional
     public void delete(long id) {
         staff.delete(find(id));
     }

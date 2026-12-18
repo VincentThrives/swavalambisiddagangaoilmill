@@ -12,7 +12,6 @@ import com.vincent.oilmill.web.dto.AccountDtos.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -48,8 +47,6 @@ public class AccountService {
         this.jwt = jwt;
         this.dummyHash = encoder.encode("not-a-real-password-" + System.nanoTime());
     }
-
-    @Transactional
     public Session register(Register r) {
         String phone = OrderService.normalisePhone(r.phone());
         if (customers.existsByPhone(phone)) {
@@ -90,16 +87,12 @@ public class AccountService {
     public Customer me(long id) {
         return customers.findById(id).orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Please log in again"));
     }
-
-    @Transactional
     public Customer updateProfile(long id, Profile p) {
         Customer c = me(id);
         c.name = p.name().trim();
         c.email = blankToNull(p.email());
         return customers.save(c);
     }
-
-    @Transactional
     public void changePassword(long id, ChangePassword p) {
         Customer c = me(id);
         if (!encoder.matches(p.currentPassword(), c.passwordHash)) {
@@ -116,22 +109,19 @@ public class AccountService {
     public List<Address> addresses(long id) {
         return addresses.findByCustomerIdOrderByIsDefaultDescIdAsc(id);
     }
-
-    @Transactional
     public Address addAddress(long id, AddressIn in) {
         if (addresses.countByCustomerId(id) >= MAX_ADDRESSES) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "You can save up to " + MAX_ADDRESSES + " addresses");
         }
         Address a = new Address();
-        a.customer = me(id);
+        me(id); // must exist
+        a.customerId = id;
         boolean first = addresses.countByCustomerId(id) == 0;
         apply(a, in);
         if (first) a.isDefault = true;
         if (a.isDefault) clearDefault(id);
         return addresses.save(a);
     }
-
-    @Transactional
     public Address updateAddress(long id, long addressId, AddressIn in) {
         Address a = own(id, addressId);
         boolean wasDefault = a.isDefault;
@@ -140,12 +130,9 @@ public class AccountService {
         if (wasDefault) a.isDefault = true; // keep one default; pick another to change it
         return addresses.save(a);
     }
-
-    @Transactional
     public void deleteAddress(long id, long addressId) {
         Address a = own(id, addressId);
         addresses.delete(a);
-        addresses.flush();
         if (a.isDefault) {
             addresses.findByCustomerIdOrderByIsDefaultDescIdAsc(id).stream().findFirst().ifPresent(n -> {
                 n.isDefault = true;

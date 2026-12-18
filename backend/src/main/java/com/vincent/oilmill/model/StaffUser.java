@@ -1,23 +1,26 @@
 package com.vincent.oilmill.model;
 
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.Indexed;
+import org.springframework.data.mongodb.core.mapping.Document;
+
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import jakarta.persistence.*;
 
 import java.time.Instant;
 
 /** A mill admin login, created and managed by the super admin. */
-@Entity
-@Table(name = "staff_users")
+@Document("staff_users")
 public class StaffUser {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     public Long id;
-    @Column(nullable = false, unique = true, length = 40)
+    /** Kept unique ignoring case by the service; usernameKey (lower-case) carries the database index. */
     public String username;
-    @Column(nullable = false, length = 80)
+
+    @JsonIgnore
+    @Indexed(unique = true)
+    public String usernameKey;
     public String name;
     @JsonIgnore
-    @Column(nullable = false)
     public String passwordHash;
     /** Disabled admins cannot log in, and their open sessions stop working. */
     public boolean active = true;

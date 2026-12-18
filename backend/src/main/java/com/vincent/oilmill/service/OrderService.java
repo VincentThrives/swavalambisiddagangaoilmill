@@ -8,7 +8,8 @@ import com.vincent.oilmill.model.CustomerOrder.Status;
 import com.vincent.oilmill.model.OrderItem;
 import com.vincent.oilmill.model.Variant;
 import com.vincent.oilmill.repo.OrderRepository;
-import com.vincent.oilmill.repo.VariantRepository;
+import com.vincent.oilmill.repo.ProductRepository;
+import com.vincent.oilmill.model.Product;
 import com.vincent.oilmill.web.ApiException;
 import com.vincent.oilmill.web.dto.CheckoutResponse;
 import com.vincent.oilmill.web.dto.PlaceOrderRequest;
@@ -17,7 +18,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
 import java.time.Instant;
@@ -38,20 +38,20 @@ public class OrderService {
     private static final Set<String> OK_PAYMENT_STATES = Set.of("captured", "authorized");
 
     private final OrderRepository orders;
-    private final VariantRepository variants;
+    private final ProductRepository products;
     private final RazorpayGateway razorpay;
     private final PhonePeGateway phonepe;
     private final String siteUrl;
     private final int freeDeliveryAbove;
     private final int deliveryFee;
 
-    public OrderService(OrderRepository orders, VariantRepository variants, RazorpayGateway razorpay,
+    public OrderService(OrderRepository orders, ProductRepository products, RazorpayGateway razorpay,
                         PhonePeGateway phonepe,
                         @Value("${app.site-url}") String siteUrl,
                         @Value("${app.shop.free-delivery-above}") int freeDeliveryAbove,
                         @Value("${app.shop.delivery-fee}") int deliveryFee) {
         this.orders = orders;
-        this.variants = variants;
+        this.products = products;
         this.razorpay = razorpay;
         this.phonepe = phonepe;
         this.siteUrl = siteUrl.replaceAll("/+$", "");
@@ -92,7 +92,6 @@ public class OrderService {
      * Saves the order as AWAITING_PAYMENT and opens a matching Razorpay order.
      * Prices always come from the database, never from the client.
      */
-    @Transactional
     public CheckoutResponse place(PlaceOrderRequest req, Long customerId) {
         Gateway gateway = pickGateway(req.gateway());
         CustomerOrder o = new CustomerOrder();
@@ -117,17 +116,19 @@ public class OrderService {
 
         int subtotal = 0, mrpTotal = 0;
         for (PlaceOrderRequest.Line line : req.items()) {
-            Variant v = variants.findById(line.variantId())
+            // Sizes live inside their product: find the product that has this size, then the size itself.
+            Product p = products.findByVariantsId(line.variantId())
                     .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "A product in your cart is no longer available"));
-            if (!v.inStock || !v.product.active) {
-                throw new ApiException(HttpStatus.CONFLICT, v.product.name + " " + v.size + " is out of stock");
+            Variant v = p.variants.stream().filter(x -> line.variantId().equals(x.id)).findFirst()
+                    .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "A product in your cart is no longer available"));
+            if (!v.inStock || !p.active) {
+                throw new ApiException(HttpStatus.CONFLICT, p.name + " " + v.size + " is out of stock");
             }
             OrderItem it = new OrderItem();
-            it.order = o;
             it.variantId = v.id;
-            it.productName = v.product.name;
+            it.productName = p.name;
             it.size = v.size;
-            it.imageUrl = v.imageUrl != null ? v.imageUrl : v.product.imageUrl;
+            it.imageUrl = v.imageUrl != null ? v.imageUrl : p.imageUrl;
             it.unitPrice = v.price;
             it.unitMrp = Math.max(v.mrp, v.price);
             it.qty = line.qty();
@@ -146,7 +147,6 @@ public class OrderService {
     }
 
     /** Pay (again) for an unpaid order, with the same or a different gateway. */
-    @Transactional
     public CheckoutResponse retry(String orderNo, String phone, Gateway requested) {
         CustomerOrder o = findForCustomer(orderNo, phone);
         if (o.paymentStatus == PaymentStatus.PAID) {
@@ -185,7 +185,6 @@ public class OrderService {
      * Called when the customer comes back from PhonePe. Asks PhonePe directly (server to server)
      * whether the latest attempt completed; the browser's word is never taken for it.
      */
-    @Transactional
     public PhonePeCheck checkPhonePe(String orderNo, String phone) {
         CustomerOrder o = findForCustomer(orderNo, phone);
         if (o.paymentStatus == PaymentStatus.PAID) return new PhonePeCheck(o, "COMPLETED");
@@ -199,7 +198,6 @@ public class OrderService {
     }
 
     /** Webhook path. merchantOrderId is "ORDERNO-attempt"; we re-check that attempt with PhonePe. */
-    @Transactional
     public void confirmPhonePeFromWebhook(String merchantOrderId) {
         int dash = merchantOrderId == null ? -1 : merchantOrderId.lastIndexOf('-');
         if (dash <= 0) {
@@ -230,7 +228,6 @@ public class OrderService {
     }
 
     /** Called by the browser after Razorpay Checkout succeeds. */
-    @Transactional
     public CustomerOrder confirm(String orderNo, String rzpOrderId, String paymentId, String signature) {
         CustomerOrder o = orders.findByOrderNo(orderNo)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Order not found"));
@@ -257,7 +254,6 @@ public class OrderService {
     }
 
     /** Backup path: Razorpay webhook (payment.captured / order.paid), works even if the customer closed the tab. */
-    @Transactional
     public void confirmFromWebhook(String rzpOrderId, String paymentId, String method, long amountPaise) {
         orders.findByRazorpayOrderId(rzpOrderId).ifPresentOrElse(o -> {
             if (o.paymentStatus == PaymentStatus.PAID) return;
@@ -285,8 +281,6 @@ public class OrderService {
         o.updatedAt = Instant.now();
         orders.save(o);
     }
-
-    @Transactional
     public CustomerOrder updateStatus(String orderNo, Status status) {
         CustomerOrder o = orders.findByOrderNo(orderNo)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Order not found"));

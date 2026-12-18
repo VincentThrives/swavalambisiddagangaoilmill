@@ -1,20 +1,8 @@
 package com.vincent.oilmill.model;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
-import jakarta.persistence.*;
-
-@Entity
-@Table(name = "order_items")
+/** One line of an order, stored inside the order document (a snapshot of name, size and price at order time). */
 public class OrderItem {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     public Long id;
-
-    @JsonIgnore
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "order_id")
-    public CustomerOrder order;
-
     public Long variantId;
     public String productName;
     public String size;

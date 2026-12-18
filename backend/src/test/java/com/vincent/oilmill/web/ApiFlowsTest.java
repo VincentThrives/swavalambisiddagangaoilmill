@@ -23,11 +23,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Runs the real API (security, controllers, services, JPA) against a throwaway in-memory database,
+ * Runs the real API (security, controllers, services, MongoDB) against a throwaway database,
  * with payments in local test mode so no gateway is called.
  */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:apitest;DB_CLOSE_DELAY=-1",
+        // A throwaway database on the local MongoDB, removed again when the tests finish.
+        "spring.data.mongodb.uri=mongodb://localhost:27017/oilmill_test_${random.int[100000,999999]}",
         "app.payments.mock=true",
         "app.admin.username=admin",
         "app.admin.password=Admin@test1",
@@ -36,7 +37,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 })
 @AutoConfigureMockMvc
 @DirtiesContext
+@org.springframework.context.annotation.Import(ApiFlowsTest.DropTestDatabase.class)
 class ApiFlowsTest {
+
+    /** Deletes the throwaway test database when the test context shuts down. */
+    @org.springframework.boot.test.context.TestConfiguration
+    static class DropTestDatabase {
+        private final org.springframework.data.mongodb.core.MongoTemplate mongo;
+        DropTestDatabase(org.springframework.data.mongodb.core.MongoTemplate mongo) { this.mongo = mongo; }
+        @jakarta.annotation.PreDestroy
+        void drop() { mongo.getDb().drop(); }
+    }
 
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;

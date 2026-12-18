@@ -1,30 +1,26 @@
 package com.vincent.oilmill.model;
 
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.Indexed;
+import org.springframework.data.mongodb.core.mapping.Document;
+
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import jakarta.persistence.*;
 
 /** A saved delivery address in a customer's profile. */
-@Entity
-@Table(name = "addresses", indexes = @Index(columnList = "customer_id"))
+@Document("addresses")
 public class Address {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     public Long id;
+    /** Owner of the address (never sent to the browser). */
     @JsonIgnore
-    @ManyToOne(optional = false, fetch = FetchType.LAZY)
-    public Customer customer;
+    @Indexed
+    public Long customerId;
     /** e.g. Home, Office, Shop */
-    @Column(length = 30)
     public String label;
-    @Column(length = 80)
     public String name;
-    @Column(length = 10)
     public String phone;
-    @Column(length = 600)
     public String address;
-    @Column(length = 60)
     public String city;
-    @Column(length = 6)
     public String pincode;
     public boolean isDefault;
 }

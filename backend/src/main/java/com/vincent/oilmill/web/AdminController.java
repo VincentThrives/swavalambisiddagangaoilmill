@@ -14,7 +14,6 @@ import com.vincent.oilmill.web.dto.LoginRequest;
 import com.vincent.oilmill.web.dto.ProductUpdate;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Instant;
@@ -107,7 +106,6 @@ public class AdminController {
     }
 
     @PutMapping("/products/{id}")
-    @Transactional
     public Product update(@PathVariable Long id, @RequestBody ProductUpdate u) {
         Product p = products.findById(id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Product not found"));
         if (u.name() != null && !u.name().isBlank()) p.name = u.name().trim();
