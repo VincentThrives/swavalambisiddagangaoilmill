@@ -42,6 +42,18 @@ describe('CheckoutPage', () => {
     expect(t.page.total()).toBe(2800);
   });
 
+  it('opens the explanation only under the payment option that is picked', async () => {
+    const t = open();
+    await t.settle();
+    const options = () => [...t.el.querySelectorAll('.opt')];
+    const explained = () => options().map(o => !!o.querySelector('.pay-box'));
+    expect(explained()).toEqual([true, false, false]);
+    options()[2].querySelector<HTMLInputElement>('input')!.click();
+    await t.settle();
+    expect(t.page.option()).toBe('RAZORPAY');
+    expect(explained()).toEqual([false, false, true]);
+  });
+
   for (const [what, bad] of [['name', { name: ' ' }], ['mobile number', { phone: '12345' }], ['address', { address: '' }], ['pincode', { pincode: '5721' }]] as const) {
     it(`does not send the order without a valid ${what}`, async () => {
       const t = open();

@@ -3,6 +3,7 @@ import { OilArtPipe } from '../core/oil-art';
 import { AccountService, SavedAddress } from '../core/account.service';
 import { BrandIconComponent } from '../components/brand-icon.component';
 import { Component, computed, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ApiService, errorMessage } from '../core/api.service';
@@ -16,11 +17,11 @@ import { I18nService } from '../core/i18n.service';
 const EN = {
   title: 'Checkout', sub: "No account or OTP needed. We'll call you to confirm before dispatch.",
   empty: 'Your cart is empty.', choose: 'Choose your oils',
-  details: 'Your details', deliveryTimes: 'Delivery times', savedAddr: 'Deliver to a saved address', address: 'Address',
+  details: 'Your details', detailsSub: 'Where should we bring your oil?', paySub: 'Choose how you would like to pay', deliveryTimes: 'Delivery times', savedAddr: 'Deliver to a saved address', address: 'Address',
   loginHint: ['Have an account? ', 'Log in', ' to use your saved addresses. Or just fill in below, no account needed.'],
   name: 'Full name *', mobile: 'Mobile number *', mobilePh: '10-digit mobile', mobileErr: 'Enter a valid 10-digit mobile number',
   street: 'House no, street, area, landmark *', city: 'City / town', pincode: 'Pincode *', pinErr: 'Enter a 6-digit pincode',
-  email: 'Email (optional, for a copy of your order)', notes: 'Delivery note (optional)', notesPh: 'e.g. Call before coming, deliver after 5 pm',
+  email: 'Email (optional, for a copy of your order)', notes: 'Delivery note (optional)', notesPh: 'e.g. Deliver after 5 pm',
   saveAddr: 'Save this address to my account',
   payment: 'Payment', recommended: 'Recommended',
   optName: { PHONEPE: 'PhonePe', GOOGLE_PAY: 'Google Pay', RAZORPAY: 'Cards & more' } as Record<PayOption, string>,
@@ -29,10 +30,10 @@ const EN = {
     GOOGLE_PAY: 'Opens GPay on your phone, or scan a QR code',
     RAZORPAY: 'Debit/credit card, net banking, wallets, other UPI',
   } as Record<PayOption, string>,
-  phonepeInfo: ["🔒 You'll go to the secure ", 'PhonePe', " payment page. On a phone, your UPI app opens directly. Approve the payment, and you'll come straight back here."],
-  gpayInfo: ['🔒 On your phone, the ', 'Google Pay', ' app opens. Just enter your UPI PIN. On a computer, scan the QR code with Google Pay. Payment is processed securely by Razorpay.'],
-  card: '💳 Debit / credit card', netBanking: '🏦 Net banking', wallets: '👛 Wallets', anyUpi: '📱 Any UPI app',
-  rzpInfo: ['🔒 Pay securely through ', 'Razorpay', ' without leaving this page. We never see your card or UPI PIN.'],
+  phonepeInfo: ["You'll go to the secure ", 'PhonePe', " payment page. On a phone, your UPI app opens directly. Approve the payment, and you'll come straight back here."],
+  gpayInfo: ['On your phone, the ', 'Google Pay', ' app opens. Just enter your UPI PIN. On a computer, scan the QR code with Google Pay. Payment is processed securely by Razorpay.'],
+  card: 'Debit / credit card', netBanking: 'Net banking', wallets: 'Wallets', anyUpi: 'Any UPI app',
+  rzpInfo: ['Pay securely through ', 'Razorpay', ' without leaving this page. We never see your card or UPI PIN.'],
   summary: 'Order summary', addMore: '+ Add more oils', subtotal: 'Subtotal', youSave: 'You save vs MRP',
   delivery: 'Delivery', free: 'FREE', totalToPay: 'Total to pay',
   opening: 'Opening secure payment…', retry: 'Retry payment · ', paySecurely: 'Pay securely · ',
@@ -44,11 +45,11 @@ const EN = {
 const KN: typeof EN = {
   title: 'ಚೆಕ್‌ಔಟ್', sub: 'ಖಾತೆ ಅಥವಾ OTP ಬೇಕಿಲ್ಲ. ಕಳುಹಿಸುವ ಮೊದಲು ನಾವು ಕರೆ ಮಾಡಿ ಖಚಿತಪಡಿಸುತ್ತೇವೆ.',
   empty: 'ನಿಮ್ಮ ಕಾರ್ಟ್ ಖಾಲಿ ಇದೆ.', choose: 'ನಿಮ್ಮ ಎಣ್ಣೆ ಆಯ್ಕೆಮಾಡಿ',
-  details: 'ನಿಮ್ಮ ವಿವರಗಳು', deliveryTimes: 'ಡೆಲಿವರಿ ಸಮಯ', savedAddr: 'ಉಳಿಸಿದ ವಿಳಾಸಕ್ಕೆ ಡೆಲಿವರಿ', address: 'ವಿಳಾಸ',
+  details: 'ನಿಮ್ಮ ವಿವರಗಳು', detailsSub: 'ನಿಮ್ಮ ಎಣ್ಣೆಯನ್ನು ಎಲ್ಲಿಗೆ ತಲುಪಿಸಬೇಕು?', paySub: 'ಪಾವತಿ ವಿಧಾನ ಆಯ್ಕೆಮಾಡಿ', deliveryTimes: 'ಡೆಲಿವರಿ ಸಮಯ', savedAddr: 'ಉಳಿಸಿದ ವಿಳಾಸಕ್ಕೆ ಡೆಲಿವರಿ', address: 'ವಿಳಾಸ',
   loginHint: ['ಖಾತೆ ಇದೆಯೇ? ಉಳಿಸಿದ ವಿಳಾಸ ಬಳಸಲು ', 'ಲಾಗಿನ್ ಮಾಡಿ', '. ಅಥವಾ ಕೆಳಗೆ ವಿವರ ತುಂಬಿ, ಖಾತೆ ಬೇಕಿಲ್ಲ.'],
-  name: 'ಪೂರ್ಣ ಹೆಸರು *', mobile: 'ಮೊಬೈಲ್ ಸಂಖ್ಯೆ *', mobilePh: '10 ಅಂಕಿಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ', mobileErr: 'ಸರಿಯಾದ 10 ಅಂಕಿಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ',
+  name: 'ಪೂರ್ಣ ಹೆಸರು *', mobile: 'ಮೊಬೈಲ್ ಸಂಖ್ಯೆ *', mobilePh: '10 ಅಂಕಿಯ ಸಂಖ್ಯೆ', mobileErr: 'ಸರಿಯಾದ 10 ಅಂಕಿಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ',
   street: 'ಮನೆ ನಂ., ರಸ್ತೆ, ಏರಿಯಾ, ಹತ್ತಿರದ ಗುರುತು *', city: 'ನಗರ / ಊರು', pincode: 'ಪಿನ್‌ಕೋಡ್ *', pinErr: '6 ಅಂಕಿಯ ಪಿನ್‌ಕೋಡ್ ನಮೂದಿಸಿ',
-  email: 'ಇಮೇಲ್ (ಐಚ್ಛಿಕ, ಆರ್ಡರ್ ಪ್ರತಿ ಪಡೆಯಲು)', notes: 'ಡೆಲಿವರಿ ಸೂಚನೆ (ಐಚ್ಛಿಕ)', notesPh: 'ಉದಾ: ಬರುವ ಮೊದಲು ಕರೆ ಮಾಡಿ, ಸಂಜೆ 5 ರ ನಂತರ ತಲುಪಿಸಿ',
+  email: 'ಇಮೇಲ್ (ಐಚ್ಛಿಕ, ಆರ್ಡರ್ ಪ್ರತಿ ಪಡೆಯಲು)', notes: 'ಡೆಲಿವರಿ ಸೂಚನೆ (ಐಚ್ಛಿಕ)', notesPh: 'ಉದಾ: ಸಂಜೆ 5 ರ ನಂತರ',
   saveAddr: 'ಈ ವಿಳಾಸವನ್ನು ನನ್ನ ಖಾತೆಯಲ್ಲಿ ಉಳಿಸಿ',
   payment: 'ಪಾವತಿ', recommended: 'ಶಿಫಾರಸು',
   optName: { PHONEPE: 'PhonePe', GOOGLE_PAY: 'Google Pay', RAZORPAY: 'ಕಾರ್ಡ್ ಮತ್ತು ಇತರೆ' },
@@ -57,10 +58,10 @@ const KN: typeof EN = {
     GOOGLE_PAY: 'ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲಿ GPay ತೆರೆಯುತ್ತದೆ, ಅಥವಾ QR ಕೋಡ್ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ',
     RAZORPAY: 'ಡೆಬಿಟ್/ಕ್ರೆಡಿಟ್ ಕಾರ್ಡ್, ನೆಟ್ ಬ್ಯಾಂಕಿಂಗ್, ವಾಲೆಟ್, ಇತರೆ UPI',
   },
-  phonepeInfo: ['🔒 ನೀವು ಸುರಕ್ಷಿತ ', 'PhonePe', ' ಪಾವತಿ ಪುಟಕ್ಕೆ ಹೋಗುತ್ತೀರಿ. ಫೋನ್‌ನಲ್ಲಿ ನಿಮ್ಮ UPI ಆ್ಯಪ್ ನೇರವಾಗಿ ತೆರೆಯುತ್ತದೆ. ಪಾವತಿ ಒಪ್ಪಿಗೆ ನೀಡಿದ ಕೂಡಲೇ ಇಲ್ಲಿಗೆ ಮರಳುತ್ತೀರಿ.'],
-  gpayInfo: ['🔒 ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲಿ ', 'Google Pay', ' ಆ್ಯಪ್ ತೆರೆಯುತ್ತದೆ. ನಿಮ್ಮ UPI PIN ಹಾಕಿದರೆ ಸಾಕು. ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿ Google Pay ಮೂಲಕ QR ಕೋಡ್ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ. ಪಾವತಿಯನ್ನು Razorpay ಸುರಕ್ಷಿತವಾಗಿ ನಿರ್ವಹಿಸುತ್ತದೆ.'],
-  card: '💳 ಡೆಬಿಟ್ / ಕ್ರೆಡಿಟ್ ಕಾರ್ಡ್', netBanking: '🏦 ನೆಟ್ ಬ್ಯಾಂಕಿಂಗ್', wallets: '👛 ವಾಲೆಟ್', anyUpi: '📱 ಯಾವುದೇ UPI ಆ್ಯಪ್',
-  rzpInfo: ['🔒 ಈ ಪುಟ ಬಿಡದೆಯೇ ', 'Razorpay', ' ಮೂಲಕ ಸುರಕ್ಷಿತವಾಗಿ ಪಾವತಿಸಿ. ನಿಮ್ಮ ಕಾರ್ಡ್ ಅಥವಾ UPI PIN ನಮಗೆ ಎಂದಿಗೂ ಕಾಣುವುದಿಲ್ಲ.'],
+  phonepeInfo: ['ನೀವು ಸುರಕ್ಷಿತ ', 'PhonePe', ' ಪಾವತಿ ಪುಟಕ್ಕೆ ಹೋಗುತ್ತೀರಿ. ಫೋನ್‌ನಲ್ಲಿ ನಿಮ್ಮ UPI ಆ್ಯಪ್ ನೇರವಾಗಿ ತೆರೆಯುತ್ತದೆ. ಪಾವತಿ ಒಪ್ಪಿಗೆ ನೀಡಿದ ಕೂಡಲೇ ಇಲ್ಲಿಗೆ ಮರಳುತ್ತೀರಿ.'],
+  gpayInfo: ['ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲಿ ', 'Google Pay', ' ಆ್ಯಪ್ ತೆರೆಯುತ್ತದೆ. ನಿಮ್ಮ UPI PIN ಹಾಕಿದರೆ ಸಾಕು. ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿ Google Pay ಮೂಲಕ QR ಕೋಡ್ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ. ಪಾವತಿಯನ್ನು Razorpay ಸುರಕ್ಷಿತವಾಗಿ ನಿರ್ವಹಿಸುತ್ತದೆ.'],
+  card: 'ಡೆಬಿಟ್ / ಕ್ರೆಡಿಟ್ ಕಾರ್ಡ್', netBanking: 'ನೆಟ್ ಬ್ಯಾಂಕಿಂಗ್', wallets: 'ವಾಲೆಟ್', anyUpi: 'ಯಾವುದೇ UPI ಆ್ಯಪ್',
+  rzpInfo: ['ಈ ಪುಟ ಬಿಡದೆಯೇ ', 'Razorpay', ' ಮೂಲಕ ಸುರಕ್ಷಿತವಾಗಿ ಪಾವತಿಸಿ. ನಿಮ್ಮ ಕಾರ್ಡ್ ಅಥವಾ UPI PIN ನಮಗೆ ಎಂದಿಗೂ ಕಾಣುವುದಿಲ್ಲ.'],
   summary: 'ಆರ್ಡರ್ ವಿವರ', addMore: '+ ಇನ್ನಷ್ಟು ಎಣ್ಣೆ ಸೇರಿಸಿ', subtotal: 'ಉಪಮೊತ್ತ', youSave: 'MRP ಗಿಂತ ಉಳಿತಾಯ',
   delivery: 'ಡೆಲಿವರಿ', free: 'ಉಚಿತ', totalToPay: 'ಪಾವತಿಸಬೇಕಾದ ಒಟ್ಟು',
   opening: 'ಸುರಕ್ಷಿತ ಪಾವತಿ ತೆರೆಯುತ್ತಿದೆ…', retry: 'ಮತ್ತೆ ಪಾವತಿಸಿ · ', paySecurely: 'ಸುರಕ್ಷಿತವಾಗಿ ಪಾವತಿಸಿ · ',
@@ -68,6 +69,18 @@ const KN: typeof EN = {
   agree: ['ಪಾವತಿಸುವ ಮೂಲಕ ನೀವು ನಮ್ಮ ', 'ನಿಯಮಗಳು', ', ', 'ರಿಫಂಡ್ ಮತ್ತು ರದ್ದತಿ', ', ', 'ಶಿಪ್ಪಿಂಗ್', ' ಮತ್ತು ', 'ಗೌಪ್ಯತಾ', ' ನೀತಿಗಳಿಗೆ ಒಪ್ಪುತ್ತೀರಿ.'],
   fillFields: 'ಗುರುತಿಸಿದ ಕ್ಷೇತ್ರಗಳನ್ನು ದಯವಿಟ್ಟು ತುಂಬಿ.',
   notCompleted: 'ಪಾವತಿ ಪೂರ್ಣಗೊಂಡಿಲ್ಲ. ನಿಮ್ಮ ಕಾರ್ಟ್ ಉಳಿಸಲಾಗಿದೆ. ಸಿದ್ಧವಾದಾಗ "ಮತ್ತೆ ಪಾವತಿಸಿ" ಒತ್ತಿ.',
+};
+
+/** Line icons for the form, drawn on a 24px grid. */
+const ICON = {
+  user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.5 20a7.5 7.5 0 0 1 15 0',
+  home: 'M4 11 12 4l8 7M6 9.5V20h12V9.5M10 20v-5h4v5',
+  city: 'M4 20V8l6-3v15M10 20h10V10l-10-1M14 13h2M14 16.5h2',
+  pin: 'M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21ZM12 12a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5Z',
+  mail: 'M4 6h16v12H4zM4 7l8 6 8-6',
+  note: 'M5 5h14v11h-8l-4 3.500V16H5zM9 9h6M9 12h4',
+  card: 'M3 6h18v12H3zM3 10h18M7 14.500h3',
+  lock: 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3',
 };
 
 const PROFILE_KEY = 'sso-customer-v1';
@@ -82,7 +95,7 @@ interface Form {
 @Component({
   selector: 'app-checkout',
   standalone: true,
-  imports: [CdnPipe, OilArtPipe, FormsModule, RouterLink, InrPipe, BrandIconComponent],
+  imports: [NgTemplateOutlet, CdnPipe, OilArtPipe, FormsModule, RouterLink, InrPipe, BrandIconComponent],
   template: `
     @let t = tx();
     <div class="wrap page">
@@ -98,7 +111,11 @@ interface Form {
         <form class="layout" (ngSubmit)="submit()" #f="ngForm" novalidate>
           <div class="left">
             <section class="card block">
-              <h2><span>1</span> {{ t.details }} <a class="policy-link" routerLink="/legal/shipping" target="_blank">{{ t.deliveryTimes }}</a></h2>
+              <header class="head">
+                <span class="num">1</span>
+                <div><h2>{{ t.details }}</h2><p>{{ t.detailsSub }}</p></div>
+                <a class="policy-link" routerLink="/legal/shipping" target="_blank">{{ t.deliveryTimes }}</a>
+              </header>
               @if (account.loggedIn()) {
                 @if (saved().length) {
                   <div class="saved">
@@ -119,11 +136,14 @@ interface Form {
               <div class="fields">
                 <div class="field">
                   <label for="name">{{ t.name }}</label>
-                  <input id="name" class="input" name="name" [(ngModel)]="form.name" required autocomplete="name" [class.invalid]="tried() && !form.name.trim()">
+                  <div class="in" [class.good]="form.name.trim()">
+                    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="ic.user"/></svg>
+                    <input id="name" class="input" name="name" [(ngModel)]="form.name" required autocomplete="name" [class.invalid]="tried() && !form.name.trim()">
+                  </div>
                 </div>
                 <div class="field">
                   <label for="phone">{{ t.mobile }}</label>
-                  <div class="phone">
+                  <div class="phone in" [class.good]="phoneOk()">
                     <span>+91</span>
                     <input id="phone" class="input" name="phone" [(ngModel)]="form.phone" required inputmode="numeric" maxlength="10" autocomplete="tel-national" [placeholder]="t.mobilePh" [class.invalid]="tried() && !phoneOk()">
                   </div>
@@ -132,25 +152,40 @@ interface Form {
                 @if (form.fulfilment === 'DELIVERY') {
                   <div class="field full">
                     <label for="address">{{ t.street }}</label>
-                    <textarea id="address" class="input" name="address" rows="3" [(ngModel)]="form.address" autocomplete="street-address" [class.invalid]="tried() && !form.address.trim()"></textarea>
+                    <div class="in" [class.good]="form.address.trim()">
+                      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="ic.home"/></svg>
+                      <textarea id="address" class="input" name="address" rows="2" [(ngModel)]="form.address" autocomplete="street-address" [class.invalid]="tried() && !form.address.trim()"></textarea>
+                    </div>
                   </div>
                   <div class="field">
                     <label for="city">{{ t.city }}</label>
-                    <input id="city" class="input" name="city" [(ngModel)]="form.city" autocomplete="address-level2">
+                    <div class="in" [class.good]="form.city.trim()">
+                      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="ic.city"/></svg>
+                      <input id="city" class="input" name="city" [(ngModel)]="form.city" autocomplete="address-level2">
+                    </div>
                   </div>
                   <div class="field">
                     <label for="pin">{{ t.pincode }}</label>
-                    <input id="pin" class="input" name="pincode" [(ngModel)]="form.pincode" inputmode="numeric" maxlength="6" autocomplete="postal-code" [class.invalid]="tried() && !pinOk()">
+                    <div class="in" [class.good]="pinOk()">
+                      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="ic.pin"/></svg>
+                      <input id="pin" class="input" name="pincode" [(ngModel)]="form.pincode" inputmode="numeric" maxlength="6" autocomplete="postal-code" [class.invalid]="tried() && !pinOk()">
+                    </div>
                     @if (tried() && !pinOk()) { <span class="err">{{ t.pinErr }}</span> }
                   </div>
                 }
-                <div class="field full">
+                <div class="field low">
                   <label for="email">{{ t.email }}</label>
-                  <input id="email" class="input" type="email" name="email" [(ngModel)]="form.email" autocomplete="email">
+                  <div class="in">
+                    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="ic.mail"/></svg>
+                    <input id="email" class="input" type="email" name="email" [(ngModel)]="form.email" autocomplete="email">
+                  </div>
                 </div>
-                <div class="field full">
+                <div class="field low">
                   <label for="notes">{{ t.notes }}</label>
-                  <input id="notes" class="input" name="notes" [(ngModel)]="form.notes" [placeholder]="t.notesPh">
+                  <div class="in">
+                    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="ic.note"/></svg>
+                    <input id="notes" class="input" name="notes" [(ngModel)]="form.notes" [placeholder]="t.notesPh">
+                  </div>
                 </div>
               </div>
               @if (account.loggedIn() && !picked()) {
@@ -159,28 +194,40 @@ interface Form {
             </section>
 
             <section class="card block">
-              <h2><span>2</span> {{ t.payment }}</h2>
+              <header class="head">
+                <span class="num">2</span>
+                <div><h2>{{ t.payment }}</h2><p>{{ t.paySub }}</p></div>
+                <svg class="ico head-lock" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="ic.lock"/></svg>
+              </header>
               @if (options().length > 1) {
-                <div class="opts gw" [class.three]="options().length === 3">
+                <div class="opts" role="radiogroup" [attr.aria-label]="t.payment">
                   @for (g of options(); track g; let first = $first) {
-                    <label [class.on]="option() === g">
-                      <input type="radio" name="gw" [value]="g" [checked]="option() === g" (change)="option.set(g)">
-                      <b class="gw-name">
-                        @if (info[g].brand; as brand) { <app-brand-icon [name]="brand" [size]="32" /> } @else { <span class="emo">{{ info[g].icon }}</span> }
-                        {{ t.optName[g] }} @if (first) { <em>{{ t.recommended }}</em> }
-                      </b>
-                      <small>{{ t.optBlurb[g] }}</small>
-                    </label>
+                    <div class="opt" [class.on]="option() === g">
+                      <label>
+                        <input type="radio" name="gw" [value]="g" [checked]="option() === g" (change)="option.set(g)">
+                        <span class="logo">
+                          @if (info[g].brand; as brand) { <app-brand-icon [name]="brand" [size]="brand === 'googlepay' ? 36 : 32" /> } @else { <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="ic.card"/></svg> }
+                        </span>
+                        <span class="txt">
+                          <b>{{ t.optName[g] }} @if (first) { <em>{{ t.recommended }}</em> }</b>
+                          <small>{{ t.optBlurb[g] }}</small>
+                        </span>
+                        <span class="dot" aria-hidden="true"></span>
+                      </label>
+                      @if (option() === g) { <div class="pay-box"><ng-container [ngTemplateOutlet]="payInfo" /></div> }
+                    </div>
                   }
                 </div>
+              } @else {
+                <div class="pay-box alone"><ng-container [ngTemplateOutlet]="payInfo" /></div>
               }
-              <div class="pay-box">
+              <ng-template #payInfo>
                 @switch (option()) {
                   @case ('PHONEPE') {
-                    <p>{{ t.phonepeInfo[0] }}<b>{{ t.phonepeInfo[1] }}</b>{{ t.phonepeInfo[2] }}</p>
+                    <p><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="ic.lock"/></svg><span>{{ t.phonepeInfo[0] }}<b>{{ t.phonepeInfo[1] }}</b>{{ t.phonepeInfo[2] }}</span></p>
                   }
                   @case ('GOOGLE_PAY') {
-                    <p>{{ t.gpayInfo[0] }}<b>{{ t.gpayInfo[1] }}</b>{{ t.gpayInfo[2] }}</p>
+                    <p><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="ic.lock"/></svg><span>{{ t.gpayInfo[0] }}<b>{{ t.gpayInfo[1] }}</b>{{ t.gpayInfo[2] }}</span></p>
                   }
                   @default {
                     <div class="methods">
@@ -189,10 +236,10 @@ interface Form {
                       <span>{{ t.wallets }}</span>
                       <span>{{ t.anyUpi }}</span>
                     </div>
-                    <p>{{ t.rzpInfo[0] }}<b>{{ t.rzpInfo[1] }}</b>{{ t.rzpInfo[2] }}</p>
+                    <p><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="ic.lock"/></svg><span>{{ t.rzpInfo[0] }}<b>{{ t.rzpInfo[1] }}</b>{{ t.rzpInfo[2] }}</span></p>
                   }
                 }
-              </div>
+              </ng-template>
             </section>
           </div>
 
@@ -243,41 +290,65 @@ interface Form {
     .empty { padding: 40px; text-align: center; display: grid; gap: 14px; justify-items: center; }
     .layout { display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px; align-items: start; }
     .left { display: grid; gap: 18px; }
-    .block { padding: 22px; }
-    .block h2, .summary h2 { font-size: 20px; display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
-    .block h2 span { width: 28px; height: 28px; border-radius: 50%; background: var(--green-700); color: #fff; font-family: var(--sans); font-size: 14px; display: grid; place-items: center; }
-    .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .opts label { border: 1.5px solid var(--line); border-radius: 16px; padding: 14px 16px; cursor: pointer; display: grid; gap: 2px; transition: all .15s; }
-    .opts label.on { border-color: var(--green-700); background: var(--green-100); box-shadow: inset 0 0 0 1px var(--green-700); }
-    .opts input { position: absolute; opacity: 0; pointer-events: none; }
-    .opts small { color: var(--muted); }
+    .block { padding: 0 24px 24px; overflow: hidden; }
+    .ico { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    .head { display: flex; align-items: center; gap: 14px; margin: 0 -24px 22px; padding: 18px 24px; color: #fff; background: radial-gradient(70% 160% at 100% 0%, rgba(217,164,65,.32), transparent 62%), linear-gradient(110deg, var(--green-900), var(--green-700)); border-bottom: 3px solid var(--gold-500); }
+    .head > div { min-width: 0; flex: 1; }
+    .head h2 { font-size: 21px; }
+    .head p { font-size: 13.5px; color: #d5e2d8; margin-top: 3px; }
+    .num { flex: none; width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; font: 700 19px var(--serif); color: var(--green-900); background: linear-gradient(180deg, var(--gold-300), var(--gold-500)); }
+    .head-lock { width: 26px; height: 26px; color: var(--gold-300); }
+    .summary h2 { font-size: 20px; }
+    .opts { display: grid; gap: 12px; }
+    .opt { border: 1.5px solid var(--line); border-radius: 18px; background: #fff; overflow: hidden; transition: border-color .2s, box-shadow .2s; }
+    .opt:hover { border-color: var(--gold-500); }
+    .opt.on { border-color: var(--green-700); box-shadow: 0 0 0 1px var(--green-700), 0 16px 30px -22px rgba(16,36,25,.7); }
+    .opt:focus-within:has(input:focus-visible) { outline: 3px solid var(--gold-300); outline-offset: 2px; }
+    .opt label { position: relative; display: flex; align-items: center; gap: 14px; padding: 14px 16px; cursor: pointer; }
+    .opt input { position: absolute; opacity: 0; pointer-events: none; }
+    .logo { flex: none; width: 52px; height: 52px; border-radius: 15px; display: grid; place-items: center; background: #fff; box-shadow: 0 0 0 1px var(--line), 0 6px 14px -10px rgba(29,27,22,.5); color: var(--green-700); }
+    .logo .ico { width: 28px; height: 28px; }
+    .txt { flex: 1; min-width: 0; display: grid; gap: 2px; }
+    .txt b { font-size: 16.5px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+    .txt em { font-style: normal; font-size: 11px; font-weight: 700; background: var(--gold-100); color: #7a5310; border: 1px solid var(--gold-300); padding: 1px 9px; border-radius: 999px; }
+    .txt small { color: var(--muted); font-size: 13.5px; line-height: 1.4; }
+    .dot { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 2px solid #cfc5b1; background: #fff; transition: border .15s; }
+    .on .dot { border: 7px solid var(--green-700); }
     .saved { display: grid; gap: 8px; margin-bottom: 16px; }
     .saved small { font-weight: 600; color: var(--muted); font-size: 13px; }
     .saved-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
     .saved-addr { text-align: left; border: 1.5px solid var(--line); background: #fff; border-radius: 14px; padding: 10px 12px; display: grid; gap: 2px; cursor: pointer; font: inherit; color: inherit; min-width: 0; }
     .saved-addr span { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .saved-addr.on { border-color: var(--green-700); background: var(--green-100); box-shadow: inset 0 0 0 1px var(--green-700); }
-    .login-hint { font-size: 14px; color: var(--muted); margin: -6px 0 14px; }
+    .login-hint { font-size: 14px; color: var(--muted); margin: 0 0 16px; }
     .login-hint a { color: var(--green-600); font-weight: 600; text-decoration: underline; }
-    .save-addr { display: flex; gap: 8px; align-items: center; margin-top: 14px; font-size: 14px; }
-    .gw { margin-bottom: 12px; }
-    .gw.three { grid-template-columns: repeat(3, 1fr); }
-    .gw-name { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .gw-name app-brand-icon { background: #fff; border-radius: 10px; padding: 3px; box-shadow: 0 0 0 1px var(--line); }
-    .gw-name .emo { width: 38px; height: 38px; border-radius: 10px !important; display: grid; place-items: center; background: #fff; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); font-size: 17px; }
+    .save-addr { display: flex; gap: 10px; align-items: center; margin-top: 16px; padding: 12px 14px; border-radius: 14px; background: var(--gold-100); font-size: 14px; font-weight: 600; cursor: pointer; }
+    .save-addr input { width: 18px; height: 18px; accent-color: var(--green-700); }
     .accepted { display: grid; gap: 6px; justify-items: center; }
     .accepted .logos { display: inline-flex; align-items: center; gap: 6px; }
-    .gw em { font-style: normal; font-size: 11px; font-weight: 700; background: var(--gold-500); color: var(--green-900); padding: 2px 8px; border-radius: 999px; margin-left: 6px; vertical-align: middle; }
-    .pay-box { border: 1.5px solid var(--green-700); background: var(--green-100); border-radius: 16px; padding: 14px 16px; display: grid; gap: 10px; }
-    .methods { display: flex; flex-wrap: wrap; gap: 8px; }
-    .methods span { background: #fff; border-radius: 999px; padding: 6px 12px; font-weight: 600; font-size: 13.5px; }
-    .methods small { color: var(--muted); font-weight: 500; }
-    .pay-box p { font-size: 13.5px; color: #3c392f; }
+    .pay-box { background: var(--green-100); padding: 13px 16px; display: grid; gap: 11px; border-top: 1px solid #d3e2d7; }
+    .pay-box.alone { border: 1px solid #d3e2d7; border-radius: 16px; }
+    .pay-box p { display: flex; gap: 10px; font-size: 13.5px; color: #33402f; }
+    .pay-box .ico { color: var(--green-600); }
+    .methods { display: flex; flex-wrap: wrap; gap: 7px; }
+    .methods span { background: #fff; border: 1px solid #d3e2d7; border-radius: 999px; padding: 4px 12px; font-weight: 600; font-size: 13px; }
     .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
     .full { grid-column: 1 / -1; }
+    .low { justify-content: flex-end; }
+    .field label { font-size: 13.5px; color: #4a463b; }
+    .in { position: relative; color: #a08a5c; }
+    .in > .ico { position: absolute; left: 14px; top: 14px; pointer-events: none; transition: color .15s; }
+    .in .input { width: 100%; min-height: 48px; background: #fffdf9; border-radius: 14px; color: var(--ink); }
+    .in > .ico + .input { padding-left: 44px; }
+    .in .input::placeholder { font-size: 14px; color: #8d8676; }
+    .in textarea.input { resize: none; padding-top: 12px; }
+    .in:focus-within { color: var(--green-700); }
+    .in .input:focus { background: #fff; }
+    .in.good .input { border-color: #9cc3a8; padding-right: 42px; }
+    .in.good::after { content: '✓'; position: absolute; right: 13px; top: 14px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--ok); color: #fff; font: 800 12px var(--sans); pointer-events: none; }
     .phone { display: flex; }
-    .phone span { display: grid; place-items: center; padding: 0 12px; background: var(--sand); border: 1.5px solid var(--line); border-right: 0; border-radius: 12px 0 0 12px; font-weight: 600; }
-    .phone .input { border-radius: 0 12px 12px 0; }
+    .phone span { display: grid; place-items: center; padding: 0 12px; background: var(--sand); border: 1.5px solid var(--line); border-right: 0; border-radius: 14px 0 0 14px; font-weight: 700; color: var(--green-800); }
+    .phone .input { border-radius: 0 14px 14px 0; min-width: 0; }
     .summary { padding: 22px; position: sticky; top: 90px; display: grid; gap: 14px; }
     .summary ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; max-height: 320px; overflow: auto; }
     .summary li { display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center; }
@@ -292,14 +363,20 @@ interface Form {
     .rows .total { font-size: 20px; font-weight: 800; border-top: 1px solid var(--line); padding-top: 10px; margin-top: 4px; }
     .fine { color: var(--muted); font-size: 12.5px; text-align: center; }
     .agree { margin-top: -8px; }
-    .policy-link { margin-left: auto; font: 500 13px var(--sans); color: var(--green-600); text-decoration: underline; }
+    .policy-link { flex: none; font: 600 13px var(--sans); color: #fff; padding: 7px 13px; border-radius: 999px; border: 1px solid rgba(255,255,255,.35); transition: background .15s; }
+    .policy-link:hover { background: rgba(255,255,255,.14); }
     .agree a { color: var(--green-600); text-decoration: underline; }
     @media (max-width: 900px) {
       .layout { grid-template-columns: 1fr; }
       .summary { position: static; }
     }
     @media (max-width: 560px) {
-      .fields, .opts, .gw.three { grid-template-columns: 1fr; }
+      .fields { grid-template-columns: minmax(0, 1fr); }
+      .block { padding: 0 16px 18px; }
+      .head { margin: 0 -16px 18px; padding: 14px 16px; gap: 11px; }
+      .head h2 { font-size: 19px; } .head p { font-size: 12.5px; }
+      .policy-link { font-size: 12px; padding: 6px 10px; }
+      .opt label { padding: 12px; gap: 11px; } .logo { width: 46px; height: 46px; }
       h1 { font-size: 30px; }
     }
   `],
@@ -323,6 +400,7 @@ export class CheckoutPage {
   pending: { key: string; orderNo: string } | null = this.readPending();
 
   info = PAY_OPTIONS;
+  ic = ICON;
   options = signal<PayOption[]>([]);
   option = signal<PayOption | null>(null);
 
