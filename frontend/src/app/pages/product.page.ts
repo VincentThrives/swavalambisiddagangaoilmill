@@ -329,7 +329,9 @@ const KN: typeof EN = {
       .rating { justify-content: center; }
       .buy-card { text-align: left; padding: 18px; }
       .perks { grid-template-columns: minmax(0, 1fr); }
-      .grid { grid-template-columns: minmax(0, 1fr); }
+      /* "You may also like": one row of two on phones and tablets. */
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .grid > :nth-child(n+3) { display: none; }
       .buy .btn-ghost { flex: 1; }
       .buy .grow { flex-basis: 100%; }
     }

@@ -718,7 +718,7 @@ const hasPhoto = (p: Product) => !!(p.variants[0]?.imageUrl || p.imageUrl)?.trim
       .saints { margin-bottom: 10px; }
       .saints img { width: 30px; height: 30px; }
       .shop { margin-top: -84px; }
-      .grid { grid-template-columns: 1fr; gap: 16px; }
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
       .wa-strip { flex-wrap: wrap; }
       .gallery-sec { padding: 56px 0 10px; }
       .track figure { width: 220px; height: 160px; }

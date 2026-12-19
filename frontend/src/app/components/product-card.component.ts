@@ -120,6 +120,32 @@ const KN: typeof EN = {
     .cta { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .cta .btn { height: 44px; padding: 0 10px; font-size: 14.5px; line-height: 1.15; }
     :host-context(html[lang=kn]) .cta .btn { font-size: 13.5px; }
+
+    /* Phones: two cards side by side, so each one is slimmed down (details are on the oil's page). */
+    @media (max-width: 720px) {
+      .pc { border-radius: 20px; }
+      .media { margin: 6px 6px 0; border-radius: 15px; }
+      .media::before, .tagline, .best, .stock:not(.out) { display: none; }
+      .ribbon, .off-tag { font-size: 10px; padding: 4px 8px; letter-spacing: 0; }
+      .ribbon { top: 7px; left: 7px; }
+      .off-tag { top: auto; right: auto; bottom: 7px; left: 7px; }
+      .body { padding: 10px 10px 12px; gap: 9px; }
+      .title { display: block; }
+      h3 { font-size: 16.5px; line-height: 1.2; }
+      .title .alt { display: block; font-size: 12.5px; margin-top: 2px; }
+      .stock { margin-top: 0; font-size: 11.5px; }
+      .sizes { border-radius: 13px; padding: 3px; gap: 3px; }
+      .sizes button { padding: 6px 2px; border-radius: 10px; }
+      .sizes button b { font-size: 13.5px; }
+      .sizes button small { font-size: 10.5px; }
+      .price-row { flex-direction: column; align-items: stretch; gap: 8px; }
+      .price { font-size: 21px; margin-right: 4px; }
+      .mrp { font-size: 12.5px; }
+      .save { font-size: 11.5px; margin-top: 0; }
+      .stepper { justify-content: space-between; }
+      .cta { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+      .cta .btn, :host-context(html[lang=kn]) .cta .btn { height: 40px; font-size: 13px; padding: 0 6px; }
+    }
   `],
 })
 export class ProductCardComponent {
