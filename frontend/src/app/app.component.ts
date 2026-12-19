@@ -201,7 +201,7 @@ const KN: typeof EN = {
     .brand strong { display: block; font-family: var(--serif); font-size: 17px; line-height: 1.1; color: var(--green-800); }
     .brand small { display: block; font-size: 10px; letter-spacing: .14em; color: var(--gold-600); font-weight: 700; }
     .brand.light strong { color: #fff; }
-    .links { display: flex; gap: 26px; margin-left: auto; font-weight: 500; font-size: 15px; }
+    .links { display: flex; white-space: nowrap; gap: 26px; margin-left: auto; font-weight: 500; font-size: 15px; }
     .links a { color: var(--ink); opacity: .82; transition: opacity .15s, color .15s; }
     .links a:hover, .links a.on { opacity: 1; color: var(--green-600); }
     .actions { display: flex; align-items: center; gap: 12px; }
@@ -247,7 +247,9 @@ const KN: typeof EN = {
     @keyframes toastIn { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
     .toast button { background: var(--gold-500); color: var(--green-900); border: 0; border-radius: 999px; padding: 6px 12px; font-weight: 700; cursor: pointer; }
 
-    @media (max-width: 960px) {
+    /* Small laptops: the Kannada menu is longer, so the phone number shrinks to its icon and the gaps close up. */
+    @media (max-width: 1180px) { .call span { display: none; } .links { gap: 18px; } }
+    @media (max-width: 1023px) {
       .links { display: none; }
       .call span { display: none; }
       .actions { margin-left: auto; }

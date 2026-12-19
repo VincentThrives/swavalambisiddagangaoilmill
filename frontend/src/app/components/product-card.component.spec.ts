@@ -45,15 +45,35 @@ describe('ProductCardComponent', () => {
     expect(el.querySelector('.price')!.textContent).toContain('₹4,200');
   });
 
-  it('adds the chosen quantity to the cart', () => {
+  it('adds to the cart from the photo, then changes the quantity right there', () => {
     render();
-    button(/^\+$/).click();
+    const photo = el.querySelector('.photo')!;
+    photo.querySelector<HTMLButtonElement>('.add')!.click();
+    fixture.detectChanges();
+    expect(cart.qtyOf(11)).toBe(1);
+    expect(photo.querySelector('.add')).toBeNull();
     button(/^\+$/).click();
     fixture.detectChanges();
-    button(/cart/i).click();
+    expect(photo.querySelector('.stepper span')!.textContent).toBe('2');
+    button(/^−$/).click();
+    button(/^−$/).click();
     fixture.detectChanges();
-    expect(cart.qtyOf(11)).toBe(3);
-    expect(text()).toContain('(3)');
+    expect(cart.count()).toBe(0);
+    expect(photo.querySelector('.add')).not.toBeNull();
+  });
+
+  it('the photo button adds the size that is picked', () => {
+    render();
+    button(/^15L/).click();
+    fixture.detectChanges();
+    el.querySelector<HTMLButtonElement>('.add')!.click();
+    expect(cart.qtyOf(12)).toBe(1);
+    expect(cart.qtyOf(11)).toBe(0);
+  });
+
+  it('the cart button is outside the photo link, so tapping it never leaves the page', () => {
+    render();
+    expect(el.querySelector('a .on-photo')).toBeNull();
   });
 
   it('"Buy now" adds the can and goes straight to checkout', () => {
@@ -64,13 +84,10 @@ describe('ProductCardComponent', () => {
     expect(nav).toHaveBeenCalledWith(['/checkout']);
   });
 
-  it('"Buy now" takes the chosen quantity even when one can is already in the cart', () => {
+  it('"Buy now" keeps the quantity already in the cart', () => {
     render();
     spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
-    cart.add(product(), product().variants[0]);
-    button(/^\+$/).click();
-    button(/^\+$/).click();
-    button(/buy now/i).click();
+    cart.add(product(), product().variants[0], 3);
     button(/buy now/i).click();
     expect(cart.qtyOf(11)).toBe(3);
   });
@@ -78,7 +95,8 @@ describe('ProductCardComponent', () => {
   it('disables buying when a size is sold out', () => {
     render(product({ variants: [variant({ inStock: false })] }));
     expect(button(/buy now/i).disabled).toBeTrue();
-    expect(button(/cart/i).disabled).toBeTrue();
+    expect(el.querySelector<HTMLButtonElement>('.add')!.disabled).toBeTrue();
+    expect(el.querySelector('.add')!.textContent).toContain('Sold out');
   });
 
   it('switches to Kannada when the visitor picks ಕನ್ನಡ', () => {
@@ -88,7 +106,7 @@ describe('ProductCardComponent', () => {
     expect(el.querySelector('h3')!.textContent).toContain('ಕಡಲೆಕಾಯಿ ಎಣ್ಣೆ');
     expect(text()).toContain('Groundnut Oil');            // English name kept small for reference
     expect(text()).toContain('ಹೆಚ್ಚು ಮಾರಾಟ');             // badge
-    const buttons = [...el.querySelectorAll('.cta button')].map(b => b.textContent!.trim());
+    const buttons = [...el.querySelectorAll('.add, .buy')].map(b => b.textContent!.trim());
     expect(buttons.every(b => /[ಀ-೿]/.test(b))).withContext(buttons.join(' | ')).toBeTrue();
   });
 });

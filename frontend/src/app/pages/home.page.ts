@@ -546,7 +546,7 @@ const hasPhoto = (p: Product) => !!(p.variants[0]?.imageUrl || p.imageUrl)?.trim
 
     /* ---------- shop ---------- */
     .shop { margin-top: -84px; position: relative; z-index: 3; padding-bottom: 30px; }
-    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+    .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
 
     .sold { color: var(--muted); font-size: 14px; }
 
@@ -695,11 +695,13 @@ const hasPhoto = (p: Product) => !!(p.variants[0]?.imageUrl || p.imageUrl)?.trim
     .call-btn { background: rgba(255,255,255,.1); color: #fff; border: 1px solid rgba(255,255,255,.25); }
 
     /* Small laptops: shrink the can showcase so the one-line trust row never runs into it. */
-    @media (max-width: 1260px) { .stage { zoom: .8; } }
+    /* Short laptop windows: a lower hero, so the first oils and their cart buttons show without scrolling. */
+    @media (min-width: 1001px) and (max-height: 720px) { .hero { padding: 22px 0 108px; } .stage { zoom: .72; } }
+    @media (max-width: 1260px) and (min-height: 721px) { .stage { zoom: .8; } }
     @media (max-width: 1120px) { .stage { zoom: .64; } .hero-in { gap: 24px; } }
     @media (max-width: 1060px) { .stage { zoom: .56; } }
     @media (max-width: 1000px) {
-      .grid { grid-template-columns: repeat(2, 1fr); }
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .stage { display: none; }
       .story, .faq-wrap { grid-template-columns: 1fr; gap: 34px; }
       .process, .promise-grid { grid-template-columns: repeat(2, 1fr); }

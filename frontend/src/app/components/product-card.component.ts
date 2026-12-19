@@ -10,12 +10,12 @@ import { I18nService } from '../core/i18n.service';
 const EN = {
   off: '% OFF', bestFor: 'Best for:', inStock: 'In stock · ships in 24h', soldOutSoon: 'Sold out, back soon',
   chooseSize: 'Choose size', perL: '/L', soldOut: 'Sold out', quantity: 'Quantity', decrease: 'Decrease', increase: 'Increase',
-  inCart: '✓ In cart', addToCart: 'Add to cart', buyNow: 'Buy now', save: 'Save',
+  addToCart: 'Add to cart', buyNow: 'Buy now', save: 'Save',
 };
 const KN: typeof EN = {
   off: '% ರಿಯಾಯಿತಿ', bestFor: 'ಇದಕ್ಕೆ ಸೂಕ್ತ:', inStock: 'ಸ್ಟಾಕ್ ಇದೆ · 24 ಗಂಟೆಯಲ್ಲಿ ರವಾನೆ', soldOutSoon: 'ಸ್ಟಾಕ್ ಮುಗಿದಿದೆ, ಶೀಘ್ರದಲ್ಲೇ ಲಭ್ಯ',
   chooseSize: 'ಅಳತೆ ಆಯ್ಕೆಮಾಡಿ', perL: '/ಲೀ', soldOut: 'ಸ್ಟಾಕ್ ಇಲ್ಲ', quantity: 'ಪ್ರಮಾಣ', decrease: 'ಕಡಿಮೆ ಮಾಡಿ', increase: 'ಹೆಚ್ಚಿಸಿ',
-  inCart: '✓ ಕಾರ್ಟ್‌ನಲ್ಲಿದೆ', addToCart: 'ಕಾರ್ಟ್‌ಗೆ ಸೇರಿಸಿ', buyNow: 'ಈಗಲೇ ಖರೀದಿಸಿ', save: 'ಉಳಿತಾಯ',
+  addToCart: 'ಕಾರ್ಟ್‌ಗೆ ಸೇರಿಸಿ', buyNow: 'ಈಗಲೇ ಖರೀದಿಸಿ', save: 'ಉಳಿತಾಯ',
 };
 
 /**
@@ -31,12 +31,30 @@ const KN: typeof EN = {
     @let t = tx();
     @let pt = i18n.product(p);
     <article class="pc" [style.--accent]="p.accent || '#d9a441'">
-      <a [routerLink]="['/oil', p.slug]" class="media" [attr.aria-label]="pt.name">
-        @if (pt.badge) { <span class="ribbon">{{ pt.badge }}</span> }
-        @if (offPct() > 0) { <span class="off-tag">{{ offPct() }}{{ t.off }}</span> }
-        <img [src]="(v.imageUrl || p.imageUrl) | cdn: 420 : (p | oilArt: v.size)" [alt]="pt.name + ' ' + v.size" loading="lazy">
-        @if (pt.tagline) { <span class="tagline">{{ pt.tagline }}</span> }
-      </a>
+      <div class="photo">
+        <a [routerLink]="['/oil', p.slug]" class="media" [attr.aria-label]="pt.name">
+          <span class="tags">
+            @if (pt.badge) { <span class="ribbon">{{ pt.badge }}</span> }
+            @if (offPct() > 0) { <span class="off-tag">{{ offPct() }}{{ t.off }}</span> }
+          </span>
+          <img [src]="(v.imageUrl || p.imageUrl) | cdn: 420 : (p | oilArt: v.size)" [alt]="pt.name + ' ' + v.size" loading="lazy">
+        </a>
+        <!-- On the photo itself, so an oil can be added the moment it is seen. -->
+        @if (inCart() > 0) {
+          <div class="on-photo stepper" [attr.aria-label]="t.quantity">
+            <button (click)="cart.setQty(v.id, inCart() - 1)" [attr.aria-label]="t.decrease">−</button>
+            <span>{{ inCart() }}</span>
+            <button (click)="cart.setQty(v.id, inCart() + 1)" [attr.aria-label]="t.increase">+</button>
+          </div>
+        } @else {
+          <button class="on-photo add" [disabled]="!v.inStock" (click)="add()">
+            @if (v.inStock) {
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.2 11h10.3L20 7.5H6"/><circle cx="9" cy="19.5" r="1.3"/><circle cx="16" cy="19.5" r="1.3"/></svg>
+              {{ t.addToCart }}
+            } @else { {{ t.soldOut }} }
+          </button>
+        }
+      </div>
 
       <div class="body">
         <div class="title">
@@ -61,18 +79,7 @@ const KN: typeof EN = {
             <span class="price">{{ v.price | inr }}</span>
             @if (v.mrp > v.price) { <span class="mrp">{{ v.mrp | inr }}</span><span class="save">{{ t.save }} {{ v.mrp - v.price | inr }}</span> }
           </div>
-          <div class="stepper" [attr.aria-label]="t.quantity">
-            <button (click)="qty.set(qty() > 1 ? qty() - 1 : 1)" [attr.aria-label]="t.decrease">−</button>
-            <span>{{ qty() }}</span>
-            <button (click)="qty.set(qty() < 50 ? qty() + 1 : 50)" [attr.aria-label]="t.increase">+</button>
-          </div>
-        </div>
-
-        <div class="cta">
-          <button class="btn btn-ghost" [disabled]="!v.inStock" (click)="add()">
-            @if (inCart() > 0) { {{ t.inCart }} ({{ inCart() }}) } @else { {{ t.addToCart }} }
-          </button>
-          <button class="btn btn-primary" [disabled]="!v.inStock" (click)="buyNow()">{{ t.buyNow }}</button>
+          <button class="btn btn-primary buy" [disabled]="!v.inStock" (click)="buyNow()">{{ t.buyNow }}</button>
         </div>
       </div>
     </article>
@@ -91,20 +98,26 @@ const KN: typeof EN = {
     .stock i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 0 rgba(47,122,75,.5); animation: live 2s infinite; }
     .stock.out { color: var(--muted); } .stock.out i { animation: none; }
     @keyframes live { 70% { box-shadow: 0 0 0 7px rgba(47,122,75,0); } 100% { box-shadow: 0 0 0 0 rgba(47,122,75,0); } }
-    .media { position: relative; display: block; aspect-ratio: 1 / 1.02; background: #fbf7ef; overflow: hidden; margin: 8px 8px 0; border-radius: 20px; }
+    .photo { position: relative; margin: 8px 8px 0; }
+    .media { position: relative; display: block; aspect-ratio: 1 / .92; background: #fbf7ef; overflow: hidden; border-radius: 20px; }
     .media img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; transition: transform .7s cubic-bezier(.2,.7,.2,1); }
-    .media::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
-      background: linear-gradient(to top, rgba(17,38,26,.78) 0%, rgba(17,38,26,.25) 28%, transparent 48%); }
     .pc:hover .media img { transform: scale(1.06); }
-    .tagline { position: absolute; left: 16px; right: 16px; bottom: 14px; z-index: 2; color: #fff; font: italic 500 16.5px/1.3 var(--serif); text-shadow: 0 2px 10px rgba(0,0,0,.4);
-      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .ribbon { position: absolute; top: 12px; left: 12px; z-index: 2; background: rgba(23,52,35,.88); backdrop-filter: blur(6px); border: 1px solid rgba(240,205,127,.5); color: var(--gold-300); font-size: 11.5px; font-weight: 700; letter-spacing: .04em; padding: 5px 10px; border-radius: 999px; }
-    .off-tag { position: absolute; top: 12px; right: 12px; z-index: 2; background: linear-gradient(180deg, var(--gold-300), var(--gold-500)); box-shadow: 0 6px 14px -6px rgba(0,0,0,.4); color: var(--green-900); font-size: 11.5px; font-weight: 800; padding: 5px 9px; border-radius: 999px; }
+    .tags { position: absolute; top: 12px; left: 12px; z-index: 2; display: grid; gap: 6px; justify-items: start; }
+    .on-photo { position: absolute; z-index: 3; top: 12px; right: 12px; height: 42px; box-shadow: 0 10px 22px -10px rgba(0,0,0,.55); }
+    .add { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 16px; border: 0; border-radius: 999px; cursor: pointer;
+      background: linear-gradient(180deg, var(--gold-300), var(--gold-500)); color: var(--green-900); font: 700 14px var(--sans); white-space: nowrap; transition: filter .2s, transform .2s; }
+    .add:hover:not(:disabled) { filter: brightness(1.05); transform: translateY(-1px); }
+    .add:disabled { background: rgba(255,255,255,.92); color: var(--muted); cursor: not-allowed; }
+    .on-photo.stepper { background: var(--green-800); border-color: var(--green-800); color: #fff; }
+    .on-photo.stepper button { color: #fff; }
+    .on-photo.stepper button:hover { background: rgba(255,255,255,.16); }
+    .ribbon { background: rgba(23,52,35,.88); backdrop-filter: blur(6px); border: 1px solid rgba(240,205,127,.5); color: var(--gold-300); font-size: 11.5px; font-weight: 700; letter-spacing: .04em; padding: 5px 10px; border-radius: 999px; }
+    .off-tag { background: linear-gradient(180deg, var(--gold-300), var(--gold-500)); box-shadow: 0 6px 14px -6px rgba(0,0,0,.4); color: var(--green-900); font-size: 11.5px; font-weight: 800; padding: 5px 9px; border-radius: 999px; }
     .body { padding: 16px 18px 20px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
     .title { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
     h3 { font-size: 23px; color: var(--green-800); letter-spacing: -.01em; }
     .title .alt { color: var(--gold-600); font-size: 14px; }
-    .best { font-size: 13px; color: var(--muted); margin-top: -6px; min-height: 2.6em; }
+    .best { font-size: 13px; color: var(--muted); margin-top: -6px; }
     h3 { transition: color .2s; } .pc:hover h3 { color: var(--green-600); }
     .sizes { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 4px; padding: 4px; background: var(--sand); border-radius: 16px; }
     .sizes button { border: 0; background: transparent; border-radius: 12px; padding: 8px 6px; cursor: pointer; display: grid; gap: 1px; transition: all .2s; color: var(--ink); }
@@ -114,21 +127,22 @@ const KN: typeof EN = {
     .sizes button.on { background: #fff; box-shadow: 0 4px 12px -6px rgba(31,61,43,.45), inset 0 0 0 1.5px var(--green-700); }
     .sizes button.on b { color: var(--green-800); }
     .sizes button:disabled { opacity: .5; cursor: not-allowed; }
-    .price-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; }
+    .price-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; }
     .price { font: 700 28px var(--serif); color: var(--green-900); margin-right: 6px; letter-spacing: -.01em; }
     .save { display: block; margin-top: 2px; font-size: 12px; font-weight: 700; color: var(--ok); }
-    .cta { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .cta .btn { height: 44px; padding: 0 10px; font-size: 14.5px; line-height: 1.15; }
-    :host-context(html[lang=kn]) .cta .btn { font-size: 13.5px; }
+    .buy { height: 46px; flex: 0 1 auto; white-space: nowrap; padding: 0 24px; font-size: 15px; }
 
     /* Phones: two cards side by side, so each one is slimmed down (details are on the oil's page). */
     @media (max-width: 720px) {
       .pc { border-radius: 20px; }
-      .media { margin: 6px 6px 0; border-radius: 15px; }
-      .media::before, .tagline, .best, .stock:not(.out) { display: none; }
+      .photo { margin: 6px 6px 0; }
+      .media { aspect-ratio: 1 / 1.12; border-radius: 15px; }
+      .best, .stock:not(.out) { display: none; }
       .ribbon, .off-tag { font-size: 10px; padding: 4px 8px; letter-spacing: 0; }
-      .ribbon { top: 7px; left: 7px; }
-      .off-tag { top: auto; right: auto; bottom: 7px; left: 7px; }
+      .tags { top: 7px; left: 7px; gap: 4px; }
+      .on-photo { top: auto; left: 7px; right: 7px; bottom: 7px; height: 38px; }
+      .add { gap: 5px; padding: 0 4px; font-size: 12.5px; }
+      .on-photo.stepper { justify-content: space-between; }
       .body { padding: 10px 10px 12px; gap: 9px; }
       .title { display: block; }
       h3 { font-size: 16.5px; line-height: 1.2; }
@@ -142,21 +156,18 @@ const KN: typeof EN = {
       .price { font-size: 21px; margin-right: 4px; }
       .mrp { font-size: 12.5px; }
       .save { font-size: 11.5px; margin-top: 0; }
-      .stepper { justify-content: space-between; }
-      .cta { grid-template-columns: minmax(0, 1fr); gap: 6px; }
-      .cta .btn, :host-context(html[lang=kn]) .cta .btn { height: 40px; font-size: 13px; padding: 0 6px; }
+      .buy { height: 40px; padding: 0 6px; font-size: 13px; }
     }
   `],
 })
 export class ProductCardComponent {
   product = input.required<Product>();
-  private cart = inject(CartService);
+  cart = inject(CartService);
   i18n = inject(I18nService);
   tx = this.i18n.dict(EN, KN);
   private router = inject(Router);
 
   private picked = signal<number | null>(null);
-  qty = signal(1);
 
   variant = computed<Variant>(() => {
     const p = this.product();
@@ -174,14 +185,11 @@ export class ProductCardComponent {
   pick(v: Variant) { this.picked.set(v.id); }
 
   add() {
-    this.cart.add(this.product(), this.variant(), this.qty());
-    this.qty.set(1);
+    this.cart.add(this.product(), this.variant());
   }
 
   buyNow() {
-    // At least the quantity chosen on the card; tapping twice does not add it twice.
-    const missing = this.qty() - this.inCart();
-    if (missing > 0) this.cart.add(this.product(), this.variant(), missing);
+    if (this.inCart() === 0) this.add();
     this.router.navigate(['/checkout']);
   }
 }

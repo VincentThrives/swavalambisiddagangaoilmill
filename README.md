@@ -55,7 +55,7 @@ Backend (86 tests): order totals, payment rules (wrong amount, forged signature,
 ```powershell
 cd backend; .\mvnw.cmd test
 ```
-Frontend (148 tests, headless Chrome): every page and service, including checkout and retrying a payment, the PhonePe return page, Razorpay, login, My account, tracking, product pages, cart, admin dashboard and team, policies, both languages, and checks that no page links to `/superadmin`.
+Frontend (150 tests, headless Chrome): every page and service, including checkout and retrying a payment, the PhonePe return page, Razorpay, login, My account, tracking, product pages, cart, admin dashboard and team, policies, both languages, and checks that no page links to `/superadmin`.
 ```powershell
 cd frontend; npm run test:ci
 ```
