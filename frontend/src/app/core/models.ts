@@ -103,6 +103,8 @@ export interface Order {
   savings: number;
   createdAt: string;
   updatedAt: string;
+  /** When each step was reached; steps that were skipped, and older orders, have no time. */
+  statusTimes?: Partial<Record<OrderStatus, string>> | null;
   items: OrderItem[];
   /** When the automatic review request went out (null = not sent). */
   reviewAskedWhatsapp?: string | null;

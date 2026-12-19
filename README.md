@@ -14,12 +14,12 @@ A new storefront and order system for <https://www.swavalambisiddagangaoilmill.c
 - One-page checkout: no login and no OTP. Choose home delivery or pickup from the mill, then **pay online through Razorpay** (UPI, cards, net banking, wallets). There is no cash on delivery. Returning customers' details are pre-filled.
 - If payment is cancelled, the cart and the unpaid order are kept. "Retry payment" reuses the same order, and the Track order page has a "Pay now" button.
 - Order confirmation with order number, a status timeline and a one-tap "Send order on WhatsApp".
-- Order tracking by order number + mobile number.
+- Order tracking by order number + mobile number. It shows the date and time of each step and updates by itself every 30 seconds while open.
 - Bulk / wholesale enquiry form, a floating WhatsApp button, Kannada oil names, story, process, reviews and FAQ.
 
 ## What the mill gets (`/admin`)
 - Today's orders, open orders, revenue, litres sold, and sales by oil.
-- Order list with search and status filters. Move an order from Placed to Confirmed, Packed, Out for delivery, Delivered or Cancelled. Call or WhatsApp the customer in one tap. Export to CSV.
+- Order list with search and status filters. Move an order from Placed to Confirmed, Packed, Out for delivery, Delivered or Cancelled. After each change, one tap opens WhatsApp with the update typed in (English and Kannada). Call or WhatsApp the customer in one tap. Export to CSV.
 - Edit prices, MRP, stock (sold out per size), ribbon, description and image. Changes go live immediately.
 - Enquiries inbox with a "handled" flag.
 
@@ -51,11 +51,11 @@ cd frontend; npm install; npm start
 Open http://localhost:4220. The dev server proxies `/api` to `localhost:8095`.
 
 ## Tests
-Backend (93 tests): reviews, review photos and review messages (against a stand-in, nothing real is sent), order totals, payment rules (wrong amount, forged signature, webhooks, paying again), logins and lockout, super admin and admin team, customer accounts and addresses, enquiries, dashboard, product photos, and the production password guard. They need the local MongoDB running; each run uses its own throwaway database (`oilmill_test_…`) and deletes it afterwards, so your data is untouched.
+Backend (94 tests): reviews, review photos and review messages (against a stand-in, nothing real is sent), order totals, payment rules (wrong amount, forged signature, webhooks, paying again), logins and lockout, super admin and admin team, customer accounts and addresses, enquiries, dashboard, product photos, and the production password guard. They need the local MongoDB running; each run uses its own throwaway database (`oilmill_test_…`) and deletes it afterwards, so your data is untouched.
 ```powershell
 cd backend; .\mvnw.cmd test
 ```
-Frontend (166 tests, headless Chrome): every page and service, including checkout and retrying a payment, the PhonePe return page, Razorpay, login, My account, tracking, product pages, cart, reviews, admin dashboard and team, policies, both languages, and checks that no page links to `/superadmin`.
+Frontend (172 tests, headless Chrome): every page and service, including checkout and retrying a payment, the PhonePe return page, Razorpay, login, My account, tracking, product pages, cart, reviews, admin dashboard and team, policies, both languages, and checks that no page links to `/superadmin`.
 ```powershell
 cd frontend; npm run test:ci
 ```

@@ -53,6 +53,56 @@ describe('OrderViewComponent', () => {
     expect(t.text()).toContain('₹1,499');
   });
 
+  it('shows when each step happened, and nothing for a step that was skipped', () => {
+    const t = page(OrderViewComponent, { order: order({ status: 'OUT_FOR_DELIVERY', paidAt: '2026-12-18T10:00:00',
+      statusTimes: { CONFIRMED: '2026-12-18T11:30:00', OUT_FOR_DELIVERY: '2026-12-19T09:05:00' } }) });
+    const times = [...t.el.querySelectorAll('.timeline li')].map(li => li.querySelector('time')?.textContent ?? null);
+    expect(times).toEqual(['18 Dec, 10:00 AM', '18 Dec, 11:30 AM', null, '19 Dec, 9:05 AM', null]);
+  });
+
+  describe('updating by itself', () => {
+    const isTrack = (r: { url: string }) => r.url === '/api/orders/SSO-1';
+    function open(o = order({ status: 'PACKED' })) {
+      const t = page(OrderViewComponent, { order: o });
+      const got: string[] = [];
+      t.page.updated.subscribe(x => got.push(x.status));
+      return { ...t, got };
+    }
+
+    it('asks every 30 seconds and passes news on', () => {
+      jasmine.clock().install();
+      try {
+        const t = open();
+        jasmine.clock().tick(29_000);
+        t.http.expectNone(isTrack);
+        jasmine.clock().tick(1_500);
+        t.http.expectOne(isTrack).flush(order({ status: 'OUT_FOR_DELIVERY', updatedAt: '2026-12-18T12:00:00Z' }));
+        expect(t.got).toEqual(['OUT_FOR_DELIVERY']);
+        t.fixture.destroy();
+        jasmine.clock().tick(60_000);
+        t.http.expectNone(isTrack);
+      } finally { jasmine.clock().uninstall(); }
+    });
+
+    it('ignores an answer older than what is shown, and a lost connection', () => {
+      const t = open(order({ status: 'PACKED', updatedAt: '2026-12-18T12:00:00Z' }));
+      t.page.check();
+      t.page.check(); // one question at a time
+      t.http.expectOne(isTrack).flush(unpaid({ updatedAt: '2026-12-18T11:00:00Z' }));
+      t.page.check();
+      t.http.expectOne(isTrack).error(new ProgressEvent('offline'));
+      expect(t.got).toEqual([]);
+      expect(t.text()).toContain('updates by itself');
+    });
+
+    it('stops once the order is delivered or cancelled', () => {
+      const t = open(order({ status: 'CANCELLED' }));
+      t.page.check();
+      t.http.expectNone(isTrack);
+      expect(t.text()).not.toContain('updates by itself');
+    });
+  });
+
   it('unpaid and cancelled orders show no progress', () => {
     expect(page(OrderViewComponent, { order: unpaid() }).el.querySelector('.alert-pending')).not.toBeNull();
     TestBed.resetTestingModule();

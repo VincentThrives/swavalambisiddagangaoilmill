@@ -1,5 +1,6 @@
 import { CdnPipe } from '../../core/cdn.pipe';
 import { OilArtPipe } from '../../core/oil-art';
+import { statusMessageLink } from './status-message';
 import { ReviewsPanelComponent } from './reviews-panel.component';
 import { TeamPanelComponent } from './team-panel.component';
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
@@ -69,6 +70,13 @@ interface Stats {
               <button class="btn btn-ghost" (click)="exportCsv()">⬇ Export CSV</button>
             </div>
 
+            @if (justMoved(); as m) {
+              <div class="moved" role="status">
+                <span>✓ <b>{{ m.orderNo }}</b> is now <b>{{ label(m.status) }}</b></span>
+                @if (updateLink(m); as link) { <a class="btn btn-wa" [href]="link" target="_blank" rel="noopener" (click)="justMoved.set(null)">Tell {{ m.customerName.trim().split(' ')[0] }} on WhatsApp</a> }
+                <button type="button" (click)="justMoved.set(null)" aria-label="Close">✕</button>
+              </div>
+            }
             @if (visibleOrders().length === 0) {
               <div class="card empty">No orders here yet.</div>
             }
@@ -103,6 +111,7 @@ interface Stats {
                         <a [href]="'https://wa.me/91' + o.phone" target="_blank" rel="noopener">WhatsApp</a>
                       </span>
                       @if (o.fulfilment === 'DELIVERY') { <small>{{ o.address }}, {{ o.city }} {{ o.pincode }}</small> }
+                      @if (updateLink(o); as link) { <small class="ask"><a [href]="link" target="_blank" rel="noopener">💬 Send "{{ label(o.status) }}" update</a>@if (o.statusTimes?.[o.status]; as at) { <span> since {{ at | date: 'd MMM, h:mm a' }}</span> }</small> }
                       @if (o.status === 'DELIVERED') {
                         <small class="ask"><a [href]="askReview(o)" target="_blank" rel="noopener">★ Ask for a review on WhatsApp</a>
                           @if (o.reviewAskedWhatsapp || o.reviewAskedSms) { <span>✓ Asked automatically by {{ [o.reviewAskedWhatsapp ? 'WhatsApp' : '', o.reviewAskedSms ? 'SMS' : ''].filter(Boolean).join(' and ') }}</span> }
@@ -240,6 +249,10 @@ interface Stats {
     .cust a { color: var(--green-600); font-weight: 600; margin-left: 8px; }
     .cust small { color: var(--muted); }
     .ask a { margin-left: 0; }
+    .moved { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(640px, calc(100vw - 24px)); z-index: 30; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 12px 16px; border-radius: 16px; background: var(--green-100); border: 1px solid var(--green-600); box-shadow: var(--shadow-md); }
+    .moved span { flex: 1; min-width: 180px; }
+    .moved .btn { height: 42px; font-size: 14px; }
+    .moved > button { width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
     .note { color: var(--gold-600) !important; }
     .o-body ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 14.5px; }
     .o-body li { display: flex; gap: 6px; }
@@ -294,6 +307,9 @@ export class AdminPage implements OnInit, OnDestroy {
   shop = SHOP;
   method = payMethodLabel;
   readonly Boolean = Boolean;
+  updateLink = statusMessageLink;
+  /** The order whose status was just changed. It may have left the list on screen, so its WhatsApp button is shown on top. */
+  justMoved = signal<Order | null>(null);
   /** Opens WhatsApp with the message typed in; the person at the mill presses send. Free, and works without any setup. */
   askReview(o: Order) {
     const text = `Namaste ${o.customerName.trim().split(/\s+/)[0]}, thank you for buying from ${SHOP.name}. How was your oil? Please rate it here: ${location.origin}/track?no=${o.orderNo}`;
@@ -349,6 +365,7 @@ export class AdminPage implements OnInit, OnDestroy {
     this.api.setStatus(o.orderNo, s).subscribe({
       next: u => {
         this.orders.update(list => list.map(x => x.id === u.id ? u : x));
+        this.justMoved.set(u);
         this.api.stats().subscribe(st => this.stats.set(st));
       },
       error: e => this.error.set(errorMessage(e)),

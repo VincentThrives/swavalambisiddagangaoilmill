@@ -296,8 +296,8 @@ public class OrderService {
         }
         o.paymentMethod = method;
         o.paidAt = Instant.now();
-        if (o.status == Status.AWAITING_PAYMENT) o.status = Status.PLACED;
         o.updatedAt = Instant.now();
+        if (o.status == Status.AWAITING_PAYMENT) o.moveTo(Status.PLACED);
         orders.save(o);
     }
     public CustomerOrder updateStatus(String orderNo, Status status) {
@@ -306,8 +306,7 @@ public class OrderService {
         if (o.paymentStatus != PaymentStatus.PAID && status != Status.CANCELLED && status != Status.AWAITING_PAYMENT) {
             throw new ApiException(HttpStatus.CONFLICT, "This order is not paid yet. Only cancel it, or wait for payment.");
         }
-        o.status = status;
-        o.updatedAt = Instant.now();
+        o.moveTo(status);
         return orders.save(o);
     }
 

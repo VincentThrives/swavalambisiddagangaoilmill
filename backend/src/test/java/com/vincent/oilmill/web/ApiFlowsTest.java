@@ -430,6 +430,31 @@ class ApiFlowsTest {
         }
 
         @Test
+        void trackingShowsWhenEachStepHappened() throws Exception {
+            String t = superToken(), phone = uniquePhone();
+            String no = read(call(post("/api/orders"), null, order(phone, firstVariantId(), 1))).get("order").get("orderNo").asText();
+            var track = get("/api/orders/" + no).param("phone", phone);
+            assertThat(read(call(track, null, null)).get("statusTimes")).isEmpty();
+            call(post("/api/orders/" + no + "/phonepe/check"), null, Map.of("phone", phone));
+            for (String s : java.util.List.of("CONFIRMED", "OUT_FOR_DELIVERY")) {
+                call(patch("/api/admin/orders/" + no + "/status"), t, Map.of("status", s)).andExpect(status().isOk());
+            }
+            JsonNode times = read(call(track, null, null)).get("statusTimes");
+            assertThat(times.fieldNames()).toIterable().containsExactlyInAnyOrder("PLACED", "CONFIRMED", "OUT_FOR_DELIVERY"); // Packed was skipped
+            String confirmed = times.get("CONFIRMED").asText();
+
+            // A wrong tap is put right: the later step disappears and the earlier time is kept.
+            call(patch("/api/admin/orders/" + no + "/status"), t, Map.of("status", "CONFIRMED")).andExpect(status().isOk());
+            times = read(call(track, null, null)).get("statusTimes");
+            assertThat(times.fieldNames()).toIterable().containsExactlyInAnyOrder("PLACED", "CONFIRMED");
+            assertThat(times.get("CONFIRMED").asText()).isEqualTo(confirmed);
+
+            // Cancelling keeps the history.
+            call(patch("/api/admin/orders/" + no + "/status"), t, Map.of("status", "CANCELLED")).andExpect(status().isOk());
+            assertThat(read(call(track, null, null)).get("statusTimes").fieldNames()).toIterable().containsExactlyInAnyOrder("PLACED", "CONFIRMED", "CANCELLED");
+        }
+
+        @Test
         void aHiddenOilLeavesTheShopButStaysInTheDashboard() throws Exception {
             String t = superToken();
             JsonNode p = null;

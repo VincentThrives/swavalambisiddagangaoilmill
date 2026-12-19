@@ -1,11 +1,12 @@
 import { CdnPipe } from '../core/cdn.pipe';
 import { OilArtPipe } from '../core/oil-art';
 import { BrandIconComponent } from './brand-icon.component';
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, OnDestroy, computed, inject, input, output, signal } from '@angular/core';
+import { ApiService } from '../core/api.service';
 import { OrderReviewsComponent } from './order-reviews.component';
 import { DatePipe } from '@angular/common';
 import { InrPipe } from '../core/inr.pipe';
-import { Order, STATUS_STEPS, payMethodLabel } from '../core/models';
+import { Order, OrderStatus, STATUS_STEPS, payMethodLabel } from '../core/models';
 import { I18nService } from '../core/i18n.service';
 
 const EN = {
@@ -16,6 +17,7 @@ const EN = {
   subtotal: 'Subtotal', delivery: 'Delivery', free: 'FREE', total: 'Total', paidBy: 'Paid by', ref: 'ref',
   pickup: 'Pickup from mill', deliverTo: 'Deliver to',
   millAddress: 'Near Small City Club Road, Sira Gate, TUDA Layout, Tumakuru 572106',
+  live: 'This page updates by itself', checked: 'last checked',
   /** English label (from payMethodLabel) → this language; empty = keep English. */
   methods: {} as Record<string, string>,
 };
@@ -27,8 +29,11 @@ const KN: typeof EN = {
   subtotal: 'ಉಪಮೊತ್ತ', delivery: 'ಡೆಲಿವರಿ', free: 'ಉಚಿತ', total: 'ಒಟ್ಟು', paidBy: 'ಪಾವತಿ:', ref: 'ರೆಫ್',
   pickup: 'ಗಾಣದಿಂದ ಪಡೆಯಿರಿ', deliverTo: 'ಡೆಲಿವರಿ ವಿಳಾಸ',
   millAddress: 'ಸ್ಮಾಲ್ ಸಿಟಿ ಕ್ಲಬ್ ರಸ್ತೆ ಹತ್ತಿರ, ಶಿರಾ ಗೇಟ್, ಟೂಡಾ ಲೇಔಟ್, ತುಮಕೂರು 572106',
+  live: 'ಈ ಪುಟ ತಾನಾಗಿಯೇ ಅಪ್‌ಡೇಟ್ ಆಗುತ್ತದೆ', checked: 'ಕೊನೆಯ ಪರಿಶೀಲನೆ',
   methods: { 'Card': 'ಕಾರ್ಡ್', 'Net banking': 'ನೆಟ್ ಬ್ಯಾಂಕಿಂಗ್', 'Wallet': 'ವಾಲೆಟ್', 'Test payment': 'ಪರೀಕ್ಷಾ ಪಾವತಿ', 'Online': 'ಆನ್‌ಲೈನ್' },
 };
+
+const CHECK_EVERY = 30_000;
 
 /** Order details with a status timeline; shared by the success and tracking pages. */
 @Component({
@@ -45,16 +50,18 @@ const KN: typeof EN = {
       </div>
 
       @if (o.status === 'CANCELLED') {
-        <div class="alert alert-err">{{ t.cancelled }}{{ o.paymentStatus === 'PAID' ? t.refund : '' }}</div>
+        <div class="alert alert-err">{{ t.cancelled }}{{ o.paymentStatus === 'PAID' ? t.refund : '' }}@if (timeOf('CANCELLED'); as at) { <small class="at">{{ at | date: when : undefined : i18n.locale() }}</small> }</div>
       } @else if (o.paymentStatus !== 'PAID') {
         <div class="alert alert-pending">{{ t.pending }}</div>
       } @else {
         <ol class="timeline">
           @for (s of steps; track s.key; let i = $index) {
-            <li [class.done]="i <= stepIndex()" [class.now]="i === stepIndex()"><i></i><span>{{ i18n.status(s.key) }}</span></li>
+            <li [class.done]="i <= stepIndex()" [class.now]="i === stepIndex()"><i></i><span>{{ i18n.status(s.key) }}</span>@if (i <= stepIndex() && timeOf(s.key); as at) { <time [attr.datetime]="at">{{ at | date: when : undefined : i18n.locale() }}</time> }</li>
           }
         </ol>
       }
+
+      @if (moving()) { <p class="live"><i aria-hidden="true"></i>{{ t.live }} · {{ t.checked }} {{ checkedAt() | date: 'h:mm a' : undefined : i18n.locale() }}</p> }
 
       @if (o.status === 'DELIVERED') { <app-order-reviews [order]="o" /> }
 
@@ -96,6 +103,12 @@ const KN: typeof EN = {
     .timeline li.done i { background: var(--ok); border-color: var(--ok); }
     .timeline li.now i { box-shadow: 0 0 0 6px rgba(47,122,75,.18); }
     .timeline li.done { color: var(--ink); font-weight: 600; }
+    .timeline time { display: block; margin: 3px auto 0; max-width: 70px; font-size: 11.5px; font-weight: 500; line-height: 1.35; color: var(--muted); }
+    .at { display: block; margin-top: 4px; }
+    .live { display: flex; align-items: center; justify-content: center; gap: 8px; margin: -6px 0 0; font-size: 13px; color: var(--muted); text-align: center; }
+    .live i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); animation: live 2s ease-in-out infinite; }
+    @keyframes live { 50% { opacity: .25; } }
+    @media (prefers-reduced-motion: reduce) { .live i { animation: none; } }
     .items { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
     .items li { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
     .items img { width: 48px; height: 48px; border-radius: 10px; object-fit: cover; }
@@ -109,18 +122,62 @@ const KN: typeof EN = {
     .alert-pending { background: var(--gold-100); color: #7a5a14; }
     .to { background: var(--sand); border-radius: 14px; padding: 14px 16px; display: grid; gap: 2px; font-size: 14.5px; }
     @media (max-width: 560px) {
-      .timeline span { font-size: 10.5px; overflow-wrap: anywhere; }
+      /* Phones: steps run down the page, with room for the time beside each. */
+      .timeline { grid-template-columns: minmax(0, 1fr); }
+      .timeline li { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; text-align: left; font-size: 14.5px; padding: 0 0 16px 34px; }
+      .timeline li:last-child { padding-bottom: 0; }
+      .timeline li::before { top: calc(-100% + 10px); left: 9px; width: 3px; height: 100%; }
+      .timeline i { top: 1px; left: 10px; }
+      .timeline span { min-width: 0; overflow-wrap: anywhere; }
+      .timeline time { margin: 0; max-width: none; font-size: 12.5px; text-align: right; flex: none; }
+      .live { justify-content: flex-start; text-align: left; }
       .head { flex-direction: column; }
       .r { text-align: left; }
     }
   `],
 })
-export class OrderViewComponent {
+export class OrderViewComponent implements OnDestroy {
   order = input.required<Order>();
+  /** The mill moved the order on (or the payment came through) while the customer was looking. */
+  updated = output<Order>();
+  private api = inject(ApiService);
   i18n = inject(I18nService);
   tx = this.i18n.dict(EN, KN);
   steps = STATUS_STEPS;
   /** Payment method label in the current language (UPI, EMI stay as they are). */
   method = (m: string | null) => { const en = payMethodLabel(m); return this.tx().methods[en] ?? en; };
   stepIndex = computed(() => STATUS_STEPS.findIndex(s => s.key === this.order().status));
+  readonly when = 'd MMM, h:mm a';
+  /** Older orders have no step times, but the payment time is when they were placed. */
+  timeOf(s: OrderStatus): string | null {
+    const o = this.order();
+    return o.statusTimes?.[s] ?? (s === 'PLACED' ? o.paidAt : null);
+  }
+
+  moving = computed(() => !['DELIVERED', 'CANCELLED'].includes(this.order().status));
+  checkedAt = signal(new Date());
+  private timer = setInterval(() => this.check(), CHECK_EVERY);
+  private onShow = () => this.check();
+  private checking?: { unsubscribe(): void; closed: boolean };
+  constructor() { document.addEventListener('visibilitychange', this.onShow); }
+  ngOnDestroy() {
+    clearInterval(this.timer);
+    document.removeEventListener('visibilitychange', this.onShow);
+    this.checking?.unsubscribe();
+  }
+
+  /** Looks for news, but only while the page is on screen and the order can still change. */
+  check() {
+    if (document.hidden || !this.moving() || (this.checking && !this.checking.closed)) return;
+    const asked = this.order();
+    this.checking = this.api.track(asked.orderNo, asked.phone).subscribe({
+      next: o => {
+        this.checkedAt.set(new Date());
+        const now = this.order();
+        // An answer older than what is on screen (say, from just before a payment) must not undo it.
+        if (o.orderNo === now.orderNo && Date.parse(o.updatedAt) > Date.parse(now.updatedAt)) this.updated.emit(o);
+      },
+      error: () => { /* no signal: keep showing what we have and try again later */ },
+    });
+  }
 }

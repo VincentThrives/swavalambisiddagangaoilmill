@@ -8,6 +8,8 @@ import org.springframework.data.mongodb.core.mapping.Document;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
 @Document("orders")
 public class CustomerOrder {
@@ -39,6 +41,18 @@ public class CustomerOrder {
     public String notes;
 
     public Status status = Status.AWAITING_PAYMENT;
+    /** When each step was reached. Orders from before this was recorded have no entries. */
+    public Map<Status, Instant> statusTimes = new TreeMap<>();
+
+    /** Every status change goes through here, so the times shown to the customer always match the status. */
+    public void moveTo(Status next) {
+        if (statusTimes == null) statusTimes = new TreeMap<>();
+        status = next;
+        updatedAt = Instant.now();
+        // Going back (a wrong tap): the later steps have not happened after all.
+        statusTimes.keySet().removeIf(s -> s.compareTo(next) > 0);
+        if (next != Status.AWAITING_PAYMENT) statusTimes.putIfAbsent(next, updatedAt);
+    }
 
     // ---- online payment (PhonePe or Razorpay) ----
     public PaymentStatus paymentStatus = PaymentStatus.PENDING;

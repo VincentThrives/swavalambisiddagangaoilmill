@@ -24,6 +24,17 @@ describe('TrackPage', () => {
     expect(t.page.busy()).toBeFalse();
   });
 
+  it('moves to the next step without pressing Track again', () => {
+    localStorage.setItem('sso-customer-v1', '{"phone":"9845012345"}');
+    const t = page(TrackPage, { no: 'SSO-1' });
+    t.http.expectOne(isTrack).flush(order());
+    t.fixture.detectChanges();
+    document.dispatchEvent(new Event('visibilitychange')); // the customer comes back to the tab
+    t.http.expectOne(isTrack).flush(order({ status: 'PACKED', updatedAt: '2026-12-18T12:00:00Z' }));
+    t.fixture.detectChanges();
+    expect(t.el.querySelectorAll('.timeline .done').length).toBe(3);
+  });
+
   it('shows "not found" and hides the previous order', () => {
     const t = page(TrackPage);
     Object.assign(t.page, { orderNo: ' SSO-1 ', phone: '9845012345' });

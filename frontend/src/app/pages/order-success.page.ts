@@ -38,7 +38,7 @@ const KN: typeof EN = {
       </div>
 
       @if (order(); as o) {
-        <app-order-view [order]="o" />
+        <app-order-view [order]="o" (updated)="order.set($event)" />
       }
       <div class="more"><a routerLink="/" class="btn btn-primary">{{ t.continueShopping }}</a></div>
     </div>

@@ -125,7 +125,7 @@ const KN: typeof EN = {
                   </button>
                   @if (open() === o.orderNo) {
                     <div class="detail">
-                      <app-order-view [order]="o" />
+                      <app-order-view [order]="o" (updated)="replace($event)" />
                       <div class="actions">
                         @if (o.paymentStatus !== 'PAID' && o.status !== 'CANCELLED') {
                           <button class="btn btn-gold" (click)="payNow(o)" [disabled]="busy()">{{ t.payNow }} · {{ o.total | inr }}</button>
@@ -344,13 +344,15 @@ export class AccountPage implements OnInit {
     return this.i18n.status(o.status);
   }
 
+  replace(o: Order) { this.orders.update(list => list.map(x => x.orderNo === o.orderNo ? o : x)); }
+
   async payNow(o: Order) {
     this.busy.set(true);
     this.msg.set(null);
     try {
       const checkout = await firstValueFrom(this.api.retryPayment(o.orderNo, o.phone));
       const paid = await this.payments.pay(checkout); // PhonePe leaves the page here
-      this.orders.update(list => list.map(x => x.orderNo === paid.orderNo ? paid : x));
+      this.replace(paid);
       this.flash(true, this.tx().paid(paid.orderNo));
     } catch (e) {
       this.flash(false, e instanceof PaymentCancelled ? this.tx().payCancelled : errorMessage(e));

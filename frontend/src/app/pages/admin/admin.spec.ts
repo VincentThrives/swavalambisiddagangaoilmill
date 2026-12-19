@@ -43,6 +43,22 @@ describe('AdminPage', () => {
     expect(shown(t)).toEqual([2]);
   });
 
+  it('offers a ready WhatsApp message after a status change, even when the order leaves the list', () => {
+    const t = open();
+    t.page.setStatus(t.page.orders()[0], 'DELIVERED');
+    t.http.expectOne('/api/admin/orders/SSO-1/status').flush(order({ status: 'DELIVERED' }));
+    expect(shown(t)).toEqual([]);
+    expect(t.text()).toContain('SSO-1 is now Delivered');
+    const link = t.el.querySelector<HTMLAnchorElement>('.moved a')!.href;
+    expect(link).toContain('https://wa.me/919845012345?text=');
+    const msg = decodeURIComponent(link);
+    expect(msg).toContain('Namaste Lakshmi, your order SSO-1');
+    expect(msg).toContain('has been delivered');
+    expect(msg).toContain('ತಲುಪಿದೆ');
+    expect(msg).toContain('/track?no=SSO-1');
+    expect(t.page.updateLink(unpaid())).toBeNull();
+  });
+
   it('an unpaid order can only be cancelled', () => {
     const t = open();
     t.page.filter.set('UNPAID');

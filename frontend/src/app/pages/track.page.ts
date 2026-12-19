@@ -48,7 +48,7 @@ const KN: typeof EN = {
         @if (o.paymentStatus !== 'PAID' && o.status !== 'CANCELLED') {
           <button class="btn btn-gold btn-lg" (click)="payNow(o.orderNo)" [disabled]="busy()">{{ t.payNow }} · ₹{{ o.total }}</button>
         }
-        <app-order-view [order]="o" />
+        <app-order-view [order]="o" (updated)="order.set($event)" />
       }
     </div>
   `,
