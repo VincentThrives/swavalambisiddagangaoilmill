@@ -363,15 +363,17 @@ export class ProductPage {
   others = computed(() => this.api.products().filter(p => p.slug !== this.slug()).slice(0, 3));
 
   constructor() {
-    effect(() => {
+    effect(onCleanup => {
       const slug = this.slug();
       this.product.set(null);
+      this.error.set(null);
       this.picked.set(null);
       this.qty.set(1);
-      this.api.product(slug).subscribe({
+      const load = this.api.product(slug).subscribe({
         next: p => { this.product.set(p); document.title = `${this.i18n.product(p).name} | ${this.tx().pageTitle}`; },
         error: e => this.error.set(errorMessage(e)),
       });
+      onCleanup(() => load.unsubscribe()); // a slow answer for the previous oil must not replace this one
     }, { allowSignalWrites: true });
     this.api.loadProducts().subscribe({ error: () => {} });
   }
@@ -383,7 +385,9 @@ export class ProductPage {
   perLitre(v: Variant) { return Math.round(v.price / (v.litres || 1)); }
   add(p: Product, v: Variant) { this.cart.add(p, v, this.qty(), true); }
   buy(p: Product, v: Variant) {
-    if (this.cart.qtyOf(v.id) === 0) this.cart.add(p, v, this.qty());
+    // At least the quantity shown on the button; tapping twice does not add it twice.
+    const missing = this.qty() - this.cart.qtyOf(v.id);
+    if (missing > 0) this.cart.add(p, v, missing);
     this.router.navigate(['/checkout']);
   }
 }

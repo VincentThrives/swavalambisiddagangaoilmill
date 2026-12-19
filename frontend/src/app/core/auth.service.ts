@@ -55,10 +55,14 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       const back = auth.loginPath();
       auth.logout();
       router.navigate([back]);
-    } else if (err.status === 401 && !isStaff && account.token() && !req.url.includes('/auth/')) {
-      // Customer session expired: log out and ask them to log in again.
+    } else if (err.status === 401 && !isStaff && t && !req.url.includes('/auth/')) {
+      // Customer session expired: log out and ask them to log in again. The profile refresh when the
+      // site opens only logs out, so someone who came to look at the oils is not sent to a login page.
       account.logout();
-      router.navigate(['/login'], { queryParams: { next: router.url } });
+      const openingCheck = req.method === 'GET' && req.url.endsWith('/me');
+      if (!openingCheck && !router.url.startsWith('/login')) {
+        router.navigate(['/login'], { queryParams: { next: router.url } });
+      }
     }
     return throwError(() => err);
   }));

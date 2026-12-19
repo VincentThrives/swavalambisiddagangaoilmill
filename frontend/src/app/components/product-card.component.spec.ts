@@ -64,6 +64,17 @@ describe('ProductCardComponent', () => {
     expect(nav).toHaveBeenCalledWith(['/checkout']);
   });
 
+  it('"Buy now" takes the chosen quantity even when one can is already in the cart', () => {
+    render();
+    spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    cart.add(product(), product().variants[0]);
+    button(/^\+$/).click();
+    button(/^\+$/).click();
+    button(/buy now/i).click();
+    button(/buy now/i).click();
+    expect(cart.qtyOf(11)).toBe(3);
+  });
+
   it('disables buying when a size is sold out', () => {
     render(product({ variants: [variant({ inStock: false })] }));
     expect(button(/buy now/i).disabled).toBeTrue();

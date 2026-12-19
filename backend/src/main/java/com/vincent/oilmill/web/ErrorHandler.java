@@ -1,5 +1,6 @@
 package com.vincent.oilmill.web;
 
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -22,6 +23,12 @@ public class ErrorHandler {
         var fe = e.getBindingResult().getFieldErrors();
         String msg = fe.isEmpty() ? "Please check the form" : fe.get(0).getDefaultMessage();
         return ResponseEntity.badRequest().body(Map.of("message", msg));
+    }
+
+    /** Two requests created the same thing at the same moment (e.g. a double-tapped sign-up); the database kept one. */
+    @ExceptionHandler(DuplicateKeyException.class)
+    ResponseEntity<Map<String, String>> duplicate(DuplicateKeyException e) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", "This already exists. Please refresh and try again."));
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)

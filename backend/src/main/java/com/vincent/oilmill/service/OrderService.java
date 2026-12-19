@@ -155,27 +155,46 @@ public class OrderService {
         if (o.status == Status.CANCELLED) {
             throw new ApiException(HttpStatus.CONFLICT, "This order was cancelled. Please place a new order.");
         }
-        return startPayment(o, pickGateway(requested == null ? o.gateway : requested));
+        Gateway gateway = pickGateway(requested == null ? o.gateway : requested);
+        // The last PhonePe attempt may have gone through after all: check before taking money a second time.
+        if (o.phonepeMerchantOrderId != null && !phonepe.mock()) {
+            try {
+                applyPhonePeStatus(o, o.phonepeMerchantOrderId);
+            } catch (ApiException e) {
+                log.warn("Could not re-check PhonePe attempt {} before a new payment", o.phonepeMerchantOrderId);
+            }
+            if (o.paymentStatus == PaymentStatus.PAID) {
+                throw new ApiException(HttpStatus.CONFLICT, "This order is already paid");
+            }
+        }
+        return startPayment(o, gateway);
     }
 
     private CheckoutResponse startPayment(CustomerOrder o, Gateway gateway) {
         o.gateway = gateway;
         String redirectUrl = null;
+        Instant now = Instant.now();
+        long stillUnpaid;
         if (gateway == Gateway.RAZORPAY) {
             // One Razorpay order can take several attempts, so it is created once and reused.
             if (o.razorpayOrderId == null) {
                 o.razorpayOrderId = razorpay.createOrder(o.orderNo, o.total * 100,
                         Map.of("orderNo", o.orderNo, "phone", o.phone));
             }
+            stillUnpaid = orders.startRazorpayAttempt(o.id, o.razorpayOrderId, now);
         } else {
             // PhonePe needs a new merchantOrderId for every attempt.
             o.phonepeAttempts++;
             o.phonepeMerchantOrderId = o.orderNo + "-" + o.phonepeAttempts;
             String returnUrl = siteUrl + "/payment/return?order=" + o.orderNo;
             redirectUrl = phonepe.createPayment(o.phonepeMerchantOrderId, o.total * 100L, returnUrl, o.orderNo);
+            stillUnpaid = orders.startPhonePeAttempt(o.id, o.phonepeAttempts, o.phonepeMerchantOrderId, now);
         }
-        o.updatedAt = Instant.now();
-        orders.save(o);
+        // A webhook can confirm an earlier attempt while we wait for the gateway; never write over that.
+        if (stillUnpaid == 0) {
+            throw new ApiException(HttpStatus.CONFLICT, "This order is already paid");
+        }
+        o.updatedAt = now;
         return checkout(o, redirectUrl);
     }
 

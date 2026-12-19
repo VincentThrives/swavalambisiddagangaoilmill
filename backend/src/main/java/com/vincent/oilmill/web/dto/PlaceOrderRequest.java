@@ -16,7 +16,7 @@ public record PlaceOrderRequest(
         CustomerOrder.Fulfilment fulfilment,
         CustomerOrder.Gateway gateway,
         @Size(max = 600) String notes,
-        @NotEmpty(message = "Your cart is empty") @Size(max = 30) List<@Valid Line> items) {
+        @NotEmpty(message = "Your cart is empty") @Size(max = 30) List<@NotNull(message = "Invalid request") @Valid Line> items) {
 
     public record Line(@NotNull Long variantId,
                        @Min(value = 1, message = "Quantity must be at least 1")

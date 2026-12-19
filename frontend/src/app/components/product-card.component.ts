@@ -153,7 +153,9 @@ export class ProductCardComponent {
   }
 
   buyNow() {
-    if (this.inCart() === 0) this.cart.add(this.product(), this.variant(), this.qty());
+    // At least the quantity chosen on the card; tapping twice does not add it twice.
+    const missing = this.qty() - this.inCart();
+    if (missing > 0) this.cart.add(this.product(), this.variant(), missing);
     this.router.navigate(['/checkout']);
   }
 }

@@ -43,7 +43,8 @@ export class AccountService {
   readonly firstName = computed(() => this.user()?.name.split(' ')[0] ?? '');
 
   constructor() {
-    if (this.token()) this.refresh().subscribe({ error: () => { /* 401 handled by interceptor */ } });
+    // Not right here: the auth interceptor needs this service, which is still being created.
+    if (this.token()) queueMicrotask(() => this.refresh().subscribe({ error: () => { /* 401 handled by interceptor */ } }));
   }
 
   register(body: { name: string; phone: string; email: string | null; password: string }) {

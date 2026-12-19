@@ -119,6 +119,7 @@ export class PaymentReturnPage implements OnInit, OnDestroy {
   phone = '';
   private timer?: ReturnType<typeof setTimeout>;
   private tries = 0;
+  private left = false;
 
   ngOnInit() {
     const pending = this.readPending();
@@ -128,7 +129,7 @@ export class PaymentReturnPage implements OnInit, OnDestroy {
     this.check();
   }
 
-  ngOnDestroy() { clearTimeout(this.timer); }
+  ngOnDestroy() { this.left = true; clearTimeout(this.timer); }
 
   usePhone() {
     if (this.phone.trim()) this.check();
@@ -144,7 +145,9 @@ export class PaymentReturnPage implements OnInit, OnDestroy {
         sessionStorage.removeItem('sso-checkout-pending'); // checkout's "retry this order" marker
         sessionStorage.setItem('sso-last-order', JSON.stringify(r.order));
         this.cart.clear();
-        this.router.navigate(['/order', r.order.orderNo], { replaceUrl: true });
+        if (!this.left) this.router.navigate(['/order', r.order.orderNo], { replaceUrl: true });
+      } else if (this.left) {
+        return; // the customer moved on: stop checking
       } else if (r.state === 'FAILED') {
         this.view.set('failed');
       } else if (++this.tries < 6) {

@@ -30,6 +30,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         // A throwaway database on the local MongoDB, removed again when the tests finish.
         "spring.data.mongodb.uri=mongodb://localhost:27017/oilmill_test_${random.int[100000,999999]}",
         "app.payments.mock=true",
+        "app.razorpay.webhook-secret=hook-secret",
+        "app.phonepe.webhook-username=hook",
+        "app.phonepe.webhook-password=pass",
         "app.admin.username=admin",
         "app.admin.password=Admin@test1",
         "app.superadmin.username=owner",
@@ -230,6 +233,222 @@ class ApiFlowsTest {
             call(delete("/api/superadmin/admins/" + id), st, null).andExpect(status().is2xxSuccessful());
             call(post("/api/admin/login"), null, Map.of("username", user, "password", "Start@1234"))
                     .andExpect(status().isUnauthorized());
+        }
+    }
+
+    private String customerToken(String phone) throws Exception {
+        return read(call(post("/api/auth/register"), null, Map.of("name", "Asha", "phone", phone, "password", "Customer@1"))
+                .andExpect(status().isCreated())).get("token").asText();
+    }
+
+    private Map<String, Object> address(String label, boolean isDefault) {
+        return Map.of("label", label, "name", "Asha", "phone", "9845012345", "address", "12, SS Puram",
+                "city", "Tumakuru", "pincode", "572102", "isDefault", isDefault);
+    }
+
+    @Nested
+    @DisplayName("Saved addresses")
+    class Addresses {
+        private static final String URL = "/api/me/addresses";
+
+        private long add(String t, String label, boolean isDefault) throws Exception {
+            return read(call(post(URL), t, address(label, isDefault)).andExpect(status().isCreated())).get("id").asLong();
+        }
+
+        /** Labels in order, with * on the default one. */
+        private String list(String t) throws Exception {
+            StringBuilder b = new StringBuilder();
+            for (JsonNode a : read(call(get(URL), t, null))) b.append(a.get("label").asText()).append(a.get("isDefault").asBoolean() ? "* " : " ");
+            return b.toString().trim();
+        }
+
+        @Test
+        void thereIsAlwaysExactlyOneDefault() throws Exception {
+            String t = customerToken(uniquePhone());
+            long home = add(t, "Home", false);
+            assertThat(list(t)).isEqualTo("Home*");
+            long shop = add(t, "Shop", true);
+            assertThat(list(t)).isEqualTo("Shop* Home");
+            call(put(URL + "/" + shop), t, address("Shop", false)).andExpect(status().isOk());
+            assertThat(list(t)).isEqualTo("Shop* Home");
+            call(put(URL + "/" + home), t, address("Home", true)).andExpect(status().isOk());
+            assertThat(list(t)).isEqualTo("Home* Shop");
+            call(delete(URL + "/" + home), t, null).andExpect(status().is2xxSuccessful());
+            assertThat(list(t)).isEqualTo("Shop*");
+        }
+
+        @Test
+        void nobodyCanTouchAnotherCustomersAddress() throws Exception {
+            long id = add(customerToken(uniquePhone()), "Home", true);
+            String other = customerToken(uniquePhone());
+            call(put(URL + "/" + id), other, address("Mine", true)).andExpect(status().isNotFound());
+            call(delete(URL + "/" + id), other, null).andExpect(status().isNotFound());
+            call(get(URL), null, null).andExpect(status().isUnauthorized());
+        }
+
+        @Test
+        void badPincodeIsRefused() throws Exception {
+            Map<String, Object> a = new java.util.HashMap<>(address("Home", true));
+            a.put("pincode", "12");
+            call(post(URL), customerToken(uniquePhone()), a).andExpect(status().isBadRequest());
+        }
+    }
+
+    @Nested
+    @DisplayName("Profile")
+    class ProfileTests {
+        @Test
+        void changePasswordNeedsTheCurrentOne() throws Exception {
+            String phone = uniquePhone(), t = customerToken(phone);
+            call(put("/api/me/password"), t, Map.of("currentPassword", "wrong-one", "newPassword", "Changed@2")).andExpect(status().isBadRequest());
+            call(put("/api/me/password"), t, Map.of("currentPassword", "Customer@1", "newPassword", "Changed@2")).andExpect(status().is2xxSuccessful());
+            call(post("/api/auth/login"), null, Map.of("phone", phone, "password", "Customer@1")).andExpect(status().isUnauthorized());
+            call(post("/api/auth/login"), null, Map.of("phone", phone, "password", "Changed@2")).andExpect(status().isOk());
+        }
+
+        @Test
+        void nameAndEmailCanBeChanged() throws Exception {
+            String t = customerToken(uniquePhone());
+            call(put("/api/me"), t, Map.of("name", "Asha R", "email", "not-an-email")).andExpect(status().isBadRequest());
+            call(put("/api/me"), t, Map.of("name", " Asha R ", "email", "asha@example.com")).andExpect(status().isOk());
+            call(get("/api/me"), t, null).andExpect(jsonPath("$.name").value("Asha R")).andExpect(jsonPath("$.email").value("asha@example.com"));
+        }
+
+        @Test
+        void fiveWrongPasswordsLockTheCustomerLogin() throws Exception {
+            String phone = uniquePhone();
+            customerToken(phone);
+            for (int i = 0; i < 5; i++) call(post("/api/auth/login"), null, Map.of("phone", phone, "password", "bad")).andExpect(status().isUnauthorized());
+            call(post("/api/auth/login"), null, Map.of("phone", phone, "password", "Customer@1")).andExpect(status().isTooManyRequests());
+        }
+
+        @Test
+        void twoSignUpsAtTheSameMomentMakeOneAccount() throws Exception {
+            for (int round = 0; round < 3; round++) {
+                String phone = uniquePhone();
+                var go = new java.util.concurrent.CountDownLatch(1);
+                var pool = java.util.concurrent.Executors.newFixedThreadPool(4);
+                var results = new java.util.ArrayList<java.util.concurrent.Future<Integer>>();
+                for (int i = 0; i < 4; i++) results.add(pool.submit(() -> {
+                    go.await();
+                    return call(post("/api/auth/register"), null, Map.of("name", "A", "phone", phone, "password", "Customer@1")).andReturn().getResponse().getStatus();
+                }));
+                go.countDown();
+                var codes = new java.util.ArrayList<Integer>();
+                for (var r : results) codes.add(r.get());
+                pool.shutdown();
+                assertThat(codes).containsExactlyInAnyOrder(201, 409, 409, 409);
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("Payment webhooks")
+    class Webhooks {
+        private JsonNode place(String phone, String gateway) throws Exception {
+            Map<String, Object> o = new java.util.HashMap<>(order(phone, firstVariantId(), 1));
+            o.put("gateway", gateway);
+            return read(call(post("/api/orders"), null, o).andExpect(status().isCreated())).get("order");
+        }
+
+        private String paid(JsonNode o) throws Exception {
+            return read(call(get("/api/orders/" + o.get("orderNo").asText()).param("phone", o.get("phone").asText()), null, null)).get("paymentStatus").asText();
+        }
+
+        private int razorpay(String body, String secret) throws Exception {
+            var mac = javax.crypto.Mac.getInstance("HmacSHA256");
+            mac.init(new javax.crypto.spec.SecretKeySpec(secret.getBytes(), "HmacSHA256"));
+            return mvc.perform(post("/api/payments/razorpay/webhook").contentType(MediaType.APPLICATION_JSON).content(body)
+                    .header("X-Razorpay-Signature", java.util.HexFormat.of().formatHex(mac.doFinal(body.getBytes())))).andReturn().getResponse().getStatus();
+        }
+
+        @Test
+        void onlyASignedRazorpayWebhookForTheFullAmountMarksTheOrderPaid() throws Exception {
+            JsonNode o = place(uniquePhone(), "RAZORPAY");
+            String body = "{\"event\":\"payment.captured\",\"payload\":{\"payment\":{\"entity\":{\"id\":\"pay_9\",\"order_id\":\""
+                    + o.get("razorpayOrderId").asText() + "\",\"amount\":AMOUNT,\"method\":\"upi\"}}}}";
+            String full = body.replace("AMOUNT", String.valueOf(o.get("total").asInt() * 100));
+            assertThat(razorpay(full, "wrong-secret")).isEqualTo(401);
+            assertThat(razorpay(body.replace("AMOUNT", "100"), "hook-secret")).isEqualTo(200);
+            assertThat(paid(o)).isEqualTo("PENDING");
+            assertThat(razorpay(full, "hook-secret")).isEqualTo(200);
+            assertThat(paid(o)).isEqualTo("PAID");
+        }
+
+        @Test
+        void anUnsignedPhonePeWebhookIsRefused() throws Exception {
+            call(post("/api/payments/phonepe/webhook"), null, Map.of("event", "checkout.order.completed")).andExpect(status().isUnauthorized());
+        }
+
+        @Test
+        void severalUnpaidPhonePeOrdersCanExistAndBeRetried() throws Exception {
+            for (int i = 0; i < 2; i++) {
+                String phone = uniquePhone();
+                String no = place(phone, "PHONEPE").get("orderNo").asText();
+                call(post("/api/orders/" + no + "/pay"), null, Map.of("phone", phone, "gateway", "RAZORPAY")).andExpect(status().isOk());
+                call(post("/api/orders/" + no + "/pay"), null, Map.of("phone", phone, "gateway", "CASH")).andExpect(status().isBadRequest());
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("Mill dashboard")
+    class Dashboard {
+        @Test
+        void enquiriesArriveAndCanBeMarkedHandled() throws Exception {
+            String t = superToken();
+            long id = read(call(post("/api/enquiries"), null, Map.of("name", "Hotel", "phone", "+91 9845012345", "message", "20 cans"))
+                    .andExpect(status().isCreated())).get("id").asLong();
+            call(post("/api/enquiries"), null, Map.of("name", "Hotel", "phone", "123", "message", "x")).andExpect(status().isBadRequest());
+            JsonNode top = read(call(get("/api/admin/enquiries"), t, null)).get(0);
+            assertThat(top.get("id").asLong()).isEqualTo(id);
+            assertThat(top.get("phone").asText()).isEqualTo("9845012345");
+            assertThat(top.get("kind").asText()).isEqualTo("General");
+            call(patch("/api/admin/enquiries/" + id), t, Map.of("handled", true)).andExpect(jsonPath("$.handled").value(true));
+            call(patch("/api/admin/enquiries/999999"), t, Map.of("handled", true)).andExpect(status().isNotFound());
+        }
+
+        @Test
+        void statsCountOnlyPaidOrders() throws Exception {
+            String t = superToken(), phone = uniquePhone();
+            long before = read(call(get("/api/admin/stats"), t, null)).get("revenue").asLong();
+            JsonNode o = read(call(post("/api/orders"), null, order(phone, firstVariantId(), 1))).get("order");
+            assertThat(read(call(get("/api/admin/stats"), t, null)).get("revenue").asLong()).isEqualTo(before);
+            call(patch("/api/admin/orders/" + o.get("orderNo").asText() + "/status"), t, Map.of("status", "PACKED")).andExpect(status().isConflict());
+            call(patch("/api/admin/orders/" + o.get("orderNo").asText() + "/status"), t, Map.of("status", "LOST")).andExpect(status().isBadRequest());
+            call(post("/api/orders/" + o.get("orderNo").asText() + "/phonepe/check"), null, Map.of("phone", phone));
+            assertThat(read(call(get("/api/admin/stats"), t, null)).get("revenue").asLong()).isEqualTo(before + o.get("total").asLong());
+        }
+
+        @Test
+        void aHiddenOilLeavesTheShopButStaysInTheDashboard() throws Exception {
+            String t = superToken();
+            JsonNode p = null;
+            for (JsonNode x : read(call(get("/api/admin/products"), t, null))) if (x.get("slug").asText().equals("coconut-oil")) p = x;
+            String url = "/api/admin/products/" + p.get("id").asLong();
+            call(put(url), t, Map.of("active", false)).andExpect(status().isOk());
+            try {
+                call(get("/api/products/coconut-oil"), null, null).andExpect(status().isNotFound());
+                assertThat(read(call(get("/api/products"), null, null))).hasSize(5);
+                assertThat(read(call(get("/api/admin/products"), t, null))).hasSize(6);
+            } finally {
+                call(put(url), t, Map.of("active", true));
+            }
+            call(put(url), t, Map.of("variants", java.util.List.of(Map.of("id", p.get("variants").get(0).get("id").asLong(), "price", 0)))).andExpect(status().isBadRequest());
+        }
+    }
+
+    @Nested
+    @DisplayName("Broken requests")
+    class Broken {
+        @Test
+        void getAClearAnswerInsteadOfACrash() throws Exception {
+            Map<String, Object> o = new java.util.HashMap<>(order(uniquePhone(), 1, 1));
+            o.put("items", java.util.Collections.singletonList(null));
+            call(post("/api/orders"), null, o).andExpect(status().isBadRequest());
+            o.put("items", java.util.List.of());
+            call(post("/api/orders"), null, o).andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("Your cart is empty"));
+            mvc.perform(post("/api/orders").contentType(MediaType.APPLICATION_JSON).content("{oops")).andExpect(status().isBadRequest());
         }
     }
 

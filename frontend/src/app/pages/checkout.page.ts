@@ -8,7 +8,7 @@ import { Router, RouterLink } from '@angular/router';
 import { ApiService, errorMessage } from '../core/api.service';
 import { CartService } from '../core/cart.service';
 import { InrPipe } from '../core/inr.pipe';
-import { PAY_OPTIONS, PayOption, payOptionsFor } from '../core/models';
+import { PAY_OPTIONS, PayOption, payOptionsFor, CheckoutResponse, Gateway, Order } from '../core/models';
 import { PaymentCancelled, PaymentService } from '../core/payment.service';
 import { firstValueFrom } from 'rxjs';
 import { I18nService } from '../core/i18n.service';
@@ -396,25 +396,47 @@ export class CheckoutPage {
     const choice = this.option() ? PAY_OPTIONS[this.option()!] : null;
     const gateway = choice?.gateway ?? null;
     try {
-      const checkout = this.pending?.key === key
-        ? await firstValueFrom(this.api.retryPayment(this.pending.orderNo, body.phone, gateway))
-        : await firstValueFrom(this.api.placeOrder({ ...body, gateway }));
+      const started = await this.start(body, key, gateway);
+      if ('paid' in started) return this.finish(started.paid);
+      const { checkout } = started;
       this.pending = { key, orderNo: checkout.order.orderNo };
       sessionStorage.setItem(PENDING_KEY, JSON.stringify(this.pending));
       this.saveProfile();
       this.saveAddressToAccount(); // before PhonePe takes the customer away
-      const paid = await this.payments.pay(checkout, choice?.upiApp); // PhonePe navigates away here
-      this.pending = null;
-      sessionStorage.removeItem(PENDING_KEY);
-      this.cart.clear();
-      sessionStorage.setItem('sso-last-order', JSON.stringify(paid));
-      this.router.navigate(['/order', paid.orderNo]);
+      this.finish(await this.payments.pay(checkout, choice?.upiApp)); // PhonePe navigates away here
     } catch (e) {
       this.error.set(e instanceof PaymentCancelled
         ? this.tx().notCompleted
         : e instanceof Error && !(e as any).status ? e.message : errorMessage(e));
       this.busy.set(false);
     }
+  }
+
+  /**
+   * Pays the unpaid order from the last try, or places a new one. If that order was paid in the meantime it is
+   * returned as it is (never charged twice); if the mill cancelled it, a new order is made.
+   */
+  private async start(body: ReturnType<CheckoutPage['body']>, key: string, gateway: Gateway | null): Promise<{ checkout: CheckoutResponse } | { paid: Order }> {
+    if (this.pending?.key === key) {
+      const { orderNo } = this.pending;
+      try {
+        return { checkout: await firstValueFrom(this.api.retryPayment(orderNo, body.phone, gateway)) };
+      } catch (e) {
+        const status = (e as any)?.status;
+        if (status !== 409 && status !== 404) throw e;
+        const o = status === 409 ? await firstValueFrom(this.api.track(orderNo, body.phone)) : null;
+        if (o?.paymentStatus === 'PAID') return { paid: o };
+      }
+    }
+    return { checkout: await firstValueFrom(this.api.placeOrder({ ...body, gateway })) };
+  }
+
+  private finish(paid: Order) {
+    this.pending = null;
+    sessionStorage.removeItem(PENDING_KEY);
+    this.cart.clear();
+    sessionStorage.setItem('sso-last-order', JSON.stringify(paid));
+    this.router.navigate(['/order', paid.orderNo]);
   }
 
   private readPending(): { key: string; orderNo: string } | null {

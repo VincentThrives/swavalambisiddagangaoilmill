@@ -9,7 +9,7 @@ import { AccountService, AddressInput, SavedAddress } from '../core/account.serv
 import { ApiService, errorMessage } from '../core/api.service';
 import { CartService } from '../core/cart.service';
 import { InrPipe } from '../core/inr.pipe';
-import { Order } from '../core/models';
+import { Order, Product } from '../core/models';
 import { PaymentCancelled, PaymentService } from '../core/payment.service';
 import { OrderViewComponent } from '../components/order-view.component';
 import { I18nService } from '../core/i18n.service';
@@ -359,7 +359,12 @@ export class AccountPage implements OnInit {
   }
 
   async reorder(o: Order) {
-    const products = await firstValueFrom(this.api.loadProducts());
+    let products: Product[];
+    try {
+      products = await firstValueFrom(this.api.loadProducts());
+    } catch (e) {
+      return this.flash(false, errorMessage(e));
+    }
     let added = 0;
     for (const it of o.items) {
       for (const p of products) {

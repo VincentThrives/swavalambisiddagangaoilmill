@@ -370,7 +370,8 @@ export class AdminPage implements OnInit, OnDestroy {
   }
 
   exportCsv() {
-    const esc = (s: unknown) => `"${String(s ?? '').replace(/"/g, '""')}"`;
+    // Customers type these values: a leading = + - @ would run as a formula in Excel, so it gets a ' in front.
+    const esc = (s: unknown) => `"${String(s ?? '').replace(/^[=+\-@\t\r]/, "'$&").replace(/"/g, '""')}"`;
     const rows = [['Order no', 'Date', 'Status', 'Name', 'Phone', 'Fulfilment', 'Payment', 'Address', 'Pincode', 'Items', 'Total']];
     for (const o of this.visibleOrders()) {
       rows.push([o.orderNo, new Date(o.createdAt).toLocaleString('en-IN'), o.status, o.customerName, o.phone, o.fulfilment,
