@@ -3,7 +3,10 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, shareReplay, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { CheckoutResponse, Enquiry, Gateway, Order, OrderStatus, Product, ShopSettings, StaffUser } from './models';
+import {
+  AdminReview, CheckoutResponse, Enquiry, Gateway, Order, OrderStatus, Product, ProductRating, ProductReviews, Reviewable, ReviewStatus,
+  ShopOptions, ShopSettings, StaffUser,
+} from './models';
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
@@ -40,6 +43,39 @@ export class ApiService {
     return this.http.get<Order>(`${this.base}/orders/${encodeURIComponent(orderNo)}`, { params: { phone } });
   }
   enquiry(body: unknown) { return this.http.post<{ ok: boolean }>(`${this.base}/enquiries`, body); }
+
+  // ---- reviews ----
+  /** Average stars per oil (by product id), for the cards. Asked for once per visit. */
+  readonly ratings = signal<Record<number, ProductRating>>({});
+  private ratingsAsked = false;
+  loadRatings() {
+    if (this.ratingsAsked) return;
+    this.ratingsAsked = true;
+    this.http.get<ProductRating[]>(`${this.base}/reviews/ratings`).subscribe({
+      next: r => this.ratings.set(Object.fromEntries(r.map(x => [x.productId, x]))),
+      error: () => { /* cards simply show no stars */ },
+    });
+  }
+  productReviews(slug: string) { return this.http.get<ProductReviews>(`${this.base}/products/${slug}/reviews`); }
+  reviewPhotoUrl(id: string) { return `${this.base}/reviews/photos/${id}`; }
+  orderReviews(orderNo: string, phone: string) {
+    return this.http.get<Reviewable[]>(`${this.base}/orders/${encodeURIComponent(orderNo)}/reviews`, { params: { phone } });
+  }
+  addReview(orderNo: string, body: { phone: string; productId: number; rating: number; comment: string; photos: string[] }) {
+    return this.http.post<Reviewable>(`${this.base}/orders/${encodeURIComponent(orderNo)}/reviews`, body);
+  }
+  adminReviews() { return this.http.get<AdminReview[]>(`${this.base}/admin/reviews`); }
+  moderateReview(id: number, body: { status?: ReviewStatus; reply?: string }) {
+    return this.http.patch<AdminReview>(`${this.base}/admin/reviews/${id}`, body);
+  }
+  staffReviewPhoto(id: string) { return this.http.get(`${this.base}/admin/reviews/photos/${id}`, { responseType: 'blob' }); }
+  deleteReviewPhoto(id: number, photoId: string) {
+    return this.http.delete<AdminReview>(`${this.base}/admin/reviews/${id}/photos/${photoId}`);
+  }
+  shopOptions() { return this.http.get<ShopOptions>(`${this.base}/superadmin/options`); }
+  changeShopOptions(body: Partial<Pick<ShopOptions, 'reviewPhotos' | 'reviewWhatsapp' | 'reviewSms'>>) {
+    return this.http.patch<ShopOptions>(`${this.base}/superadmin/options`, body);
+  }
 
   // ---- admin ----
   login(username: string, password: string) {

@@ -228,7 +228,7 @@ const hasPhoto = (p: Product) => !!(p.variants[0]?.imageUrl || p.imageUrl)?.trim
         } @else {
           <div class="grid">
             @for (p of products(); track p.id; let i = $index) {
-              <app-product-card [product]="p" class="reveal" [style.animation-delay.ms]="i * 70" />
+              <app-product-card [product]="p" [rating]="ratings()[p.id]" class="reveal" [style.animation-delay.ms]="i * 70" />
             }
           </div>
         }
@@ -761,6 +761,7 @@ const hasPhoto = (p: Product) => !!(p.variants[0]?.imageUrl || p.imageUrl)?.trim
 })
 export class HomePage implements OnInit {
   private api = inject(ApiService);
+  ratings = this.api.ratings;
   i18n = inject(I18nService);
   tx = this.i18n.dict(EN, KN);
   cart = inject(CartService);
@@ -827,6 +828,7 @@ export class HomePage implements OnInit {
   load() {
     this.loading.set(true);
     this.error.set(null);
+    this.api.loadRatings();
     this.api.loadProducts().subscribe({
       next: p => {
         this.products.set(p);

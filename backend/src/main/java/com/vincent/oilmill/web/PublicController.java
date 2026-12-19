@@ -10,6 +10,7 @@ import com.vincent.oilmill.repo.ProductRepository;
 import com.vincent.oilmill.service.OrderService;
 import com.vincent.oilmill.service.PhonePeGateway;
 import com.vincent.oilmill.service.RazorpayGateway;
+import com.vincent.oilmill.service.ShopOptionsService;
 import com.vincent.oilmill.web.dto.CheckoutResponse;
 import com.vincent.oilmill.web.dto.EnquiryRequest;
 import com.vincent.oilmill.web.dto.PlaceOrderRequest;
@@ -35,13 +36,14 @@ public class PublicController {
     private final OrderService orderService;
     private final RazorpayGateway razorpay;
     private final PhonePeGateway phonepe;
+    private final ShopOptionsService options;
     private final ObjectMapper json;
     private final String whatsapp;
     private final String phone;
 
     public PublicController(ProductRepository products, EnquiryRepository enquiries,
                             OrderService orderService, RazorpayGateway razorpay, PhonePeGateway phonepe,
-                            ObjectMapper json,
+                            ShopOptionsService options, ObjectMapper json,
                             @Value("${app.shop.whatsapp}") String whatsapp,
                             @Value("${app.shop.phone}") String phone) {
         this.products = products;
@@ -49,6 +51,7 @@ public class PublicController {
         this.orderService = orderService;
         this.razorpay = razorpay;
         this.phonepe = phonepe;
+        this.options = options;
         this.json = json;
         this.whatsapp = whatsapp;
         this.phone = phone;
@@ -73,6 +76,7 @@ public class PublicController {
                 "deliveryFee", orderService.deliveryFee(),
                 "onlinePayments", !orderService.gateways().isEmpty(),
                 "gateways", orderService.gateways(),
+                "reviewPhotos", options.get().reviewPhotos,
                 "whatsapp", whatsapp,
                 "phone", phone);
     }

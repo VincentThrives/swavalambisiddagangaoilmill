@@ -45,6 +45,8 @@ public class NumericIds implements BeforeConvertCallback<Object> {
             if (a.id == null) a.id = next("addresses");
         } else if (entity instanceof Enquiry e) {
             if (e.id == null) e.id = next("enquiries");
+        } else if (entity instanceof Review r) {
+            if (r.id == null) r.id = next("reviews");
         } else if (entity instanceof StaffUser s) {
             if (s.id == null) s.id = next("staff_users");
         }

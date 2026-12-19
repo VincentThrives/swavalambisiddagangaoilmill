@@ -124,6 +124,15 @@ class ApiFlowsTest {
         }
 
         @Test
+        void cannotTurnOnReviewMessagesBeforeTheyAreSetUp() throws Exception {
+            String t = superToken();
+            call(get("/api/superadmin/options"), t, null).andExpect(jsonPath("$.whatsappReady").value(false))
+                    .andExpect(jsonPath("$.smsReady").value(false)).andExpect(jsonPath("$.reviewPhotos").value(false));
+            call(patch("/api/superadmin/options"), t, Map.of("reviewWhatsapp", true)).andExpect(status().isConflict());
+            call(patch("/api/superadmin/options"), t, Map.of("reviewSms", true)).andExpect(status().isConflict());
+        }
+
+        @Test
         void hasEveryAdminFeature() throws Exception {
             String t = superToken();
             call(get("/api/admin/stats"), t, null).andExpect(status().isOk());

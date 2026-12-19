@@ -23,7 +23,7 @@ describe('HomePage', () => {
     fixture.detectChanges();
     el = fixture.nativeElement;
   });
-  afterEach(() => { ctrl.verify(); clearStorage(); });
+  afterEach(() => { ctrl.expectOne('/api/reviews/ratings').flush([]); ctrl.verify(); clearStorage(); });
 
   function loadOils() {
     ctrl.expectOne('/api/products').flush(catalogue());

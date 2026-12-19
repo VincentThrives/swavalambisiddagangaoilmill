@@ -106,6 +106,7 @@ export const POLICIES: Policy[] = [
         p: [
           'When you place an order: your name, mobile number, email address (optional), delivery address, pincode, delivery notes and the items you ordered.',
           'When you send an enquiry: your name, mobile number and message.',
+          'When you review an oil: your rating, message and any photos you add. The shop shows them with your first name and town only, after we have checked them. Ask us any time to take your review down.',
           'We do not collect or store your card number, UPI PIN, bank login or other payment credentials. Payments are processed by PhonePe and Razorpay, both RBI-authorised, PCI-DSS compliant payment gateways. We only receive a payment reference number, the payment method type (for example "UPI") and the payment status.',
         ],
       },
@@ -120,6 +121,7 @@ export const POLICIES: Policy[] = [
         h: 'Who we share it with',
         p: [
           'PhonePe and Razorpay, to process your payment, and our delivery staff or courier partner, to deliver your order. They receive only what they need for that purpose.',
+          'WhatsApp and our SMS provider, if we ask you for a review after delivery: your mobile number, first name and order number.',
           'Government authorities, if the law requires it.',
         ],
       },
@@ -320,6 +322,7 @@ export const POLICIES_KN: Policy[] = [
         p: [
           'ನೀವು ಆರ್ಡರ್ ಮಾಡಿದಾಗ: ನಿಮ್ಮ ಹೆಸರು, ಮೊಬೈಲ್ ಸಂಖ್ಯೆ, ಇಮೇಲ್ ವಿಳಾಸ (ಐಚ್ಛಿಕ), ಡೆಲಿವರಿ ವಿಳಾಸ, ಪಿನ್‌ಕೋಡ್, ಡೆಲಿವರಿ ಟಿಪ್ಪಣಿಗಳು ಮತ್ತು ನೀವು ಆರ್ಡರ್ ಮಾಡಿದ ವಸ್ತುಗಳು.',
           'ನೀವು ವಿಚಾರಣೆ ಕಳುಹಿಸಿದಾಗ: ನಿಮ್ಮ ಹೆಸರು, ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಮತ್ತು ಸಂದೇಶ.',
+          'ನೀವು ಎಣ್ಣೆಯ ವಿಮರ್ಶೆ ಬರೆದಾಗ: ನಿಮ್ಮ ರೇಟಿಂಗ್, ಸಂದೇಶ ಮತ್ತು ನೀವು ಸೇರಿಸಿದ ಫೋಟೋಗಳು. ನಾವು ಪರಿಶೀಲಿಸಿದ ನಂತರ, ಅವು ನಿಮ್ಮ ಮೊದಲ ಹೆಸರು ಮತ್ತು ಊರಿನೊಂದಿಗೆ ಮಾತ್ರ ಅಂಗಡಿಯಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ. ನಿಮ್ಮ ವಿಮರ್ಶೆಯನ್ನು ತೆಗೆಯಲು ಯಾವಾಗ ಬೇಕಾದರೂ ಕೇಳಬಹುದು.',
           'ನಿಮ್ಮ ಕಾರ್ಡ್ ಸಂಖ್ಯೆ, UPI PIN, ಬ್ಯಾಂಕ್ ಲಾಗಿನ್ ಅಥವಾ ಇತರ ಪಾವತಿ ವಿವರಗಳನ್ನು ನಾವು ಸಂಗ್ರಹಿಸುವುದಿಲ್ಲ ಅಥವಾ ಉಳಿಸಿಕೊಳ್ಳುವುದಿಲ್ಲ. ಪಾವತಿಗಳನ್ನು PhonePe ಮತ್ತು Razorpay ನಿರ್ವಹಿಸುತ್ತವೆ; ಎರಡೂ RBI ಅಧಿಕೃತ, PCI-DSS ಅನುಸರಣೆಯ ಪಾವತಿ ಗೇಟ್‌ವೇಗಳು. ನಮಗೆ ಪಾವತಿ ರೆಫರೆನ್ಸ್ ಸಂಖ್ಯೆ, ಪಾವತಿ ವಿಧಾನದ ಪ್ರಕಾರ (ಉದಾಹರಣೆಗೆ "UPI") ಮತ್ತು ಪಾವತಿಯ ಸ್ಥಿತಿ ಮಾತ್ರ ಸಿಗುತ್ತದೆ.',
         ],
       },
@@ -334,6 +337,7 @@ export const POLICIES_KN: Policy[] = [
         h: 'ನಾವು ಯಾರೊಂದಿಗೆ ಹಂಚಿಕೊಳ್ಳುತ್ತೇವೆ',
         p: [
           'ನಿಮ್ಮ ಪಾವತಿ ಪ್ರಕ್ರಿಯೆಗಾಗಿ PhonePe ಮತ್ತು Razorpay ಜೊತೆ, ಹಾಗೂ ನಿಮ್ಮ ಆರ್ಡರ್ ಡೆಲಿವರಿಗಾಗಿ ನಮ್ಮ ಡೆಲಿವರಿ ಸಿಬ್ಬಂದಿ ಅಥವಾ ಕೊರಿಯರ್ ಪಾಲುದಾರರ ಜೊತೆ. ಆ ಉದ್ದೇಶಕ್ಕೆ ಬೇಕಾದಷ್ಟು ಮಾಹಿತಿ ಮಾತ್ರ ಅವರಿಗೆ ಸಿಗುತ್ತದೆ.',
+          'ಡೆಲಿವರಿ ನಂತರ ನಾವು ವಿಮರ್ಶೆ ಕೇಳಿದರೆ, WhatsApp ಮತ್ತು ನಮ್ಮ SMS ಸೇವಾದಾರರ ಜೊತೆ: ನಿಮ್ಮ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ, ಮೊದಲ ಹೆಸರು ಮತ್ತು ಆರ್ಡರ್ ಸಂಖ್ಯೆ.',
           'ಕಾನೂನು ಕಡ್ಡಾಯಗೊಳಿಸಿದರೆ, ಸರ್ಕಾರಿ ಅಧಿಕಾರಿಗಳ ಜೊತೆ.',
         ],
       },

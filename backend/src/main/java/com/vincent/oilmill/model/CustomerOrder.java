@@ -56,6 +56,10 @@ public class CustomerOrder {
     public String paymentMethod;
     public Instant paidAt;
 
+    /** When the customer was asked for a review on each channel (null = not asked). */
+    public Instant reviewAskedWhatsapp;
+    public Instant reviewAskedSms;
+
     public int subtotal;
     public int deliveryFee;
     public int total;

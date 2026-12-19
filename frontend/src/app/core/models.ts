@@ -104,6 +104,9 @@ export interface Order {
   createdAt: string;
   updatedAt: string;
   items: OrderItem[];
+  /** When the automatic review request went out (null = not sent). */
+  reviewAskedWhatsapp?: string | null;
+  reviewAskedSms?: string | null;
 }
 
 export interface ShopSettings {
@@ -114,7 +117,34 @@ export interface ShopSettings {
   onlinePayments: boolean;
   /** Configured gateways, preferred first. */
   gateways: Gateway[];
+  /** Customers may add photos to reviews (the super admin's switch). */
+  reviewPhotos: boolean;
 }
+
+export type ReviewStatus = 'PENDING' | 'APPROVED' | 'HIDDEN';
+
+/** An approved review, as every visitor sees it. */
+export interface PublicReview {
+  id: number; rating: number; comment: string | null; reply: string | null;
+  name: string; city: string | null; size: string | null; createdAt: string; photos: string[];
+}
+export interface ProductReviews {
+  average: number; count: number;
+  /** stars[0] = number of 1-star reviews … stars[4] = 5-star. */
+  stars: number[];
+  reviews: PublicReview[];
+}
+export interface ProductRating { productId: number; average: number; count: number; }
+/** An oil in a delivered order; status is null until it is reviewed. */
+export interface Reviewable {
+  productId: number; productName: string; size: string; imageUrl: string | null; rating: number | null; status: ReviewStatus | null;
+}
+/** A review as the mill sees it. */
+export interface AdminReview {
+  id: number; orderNo: string; productId: number; productName: string; size: string; customerName: string; phone: string; city: string | null;
+  rating: number; comment: string | null; reply: string | null; photos: string[]; status: ReviewStatus; createdAt: string;
+}
+export interface ShopOptions { reviewPhotos: boolean; reviewWhatsapp: boolean; reviewSms: boolean; whatsappReady: boolean; smsReady: boolean; }
 
 export interface Enquiry {
   id: number;

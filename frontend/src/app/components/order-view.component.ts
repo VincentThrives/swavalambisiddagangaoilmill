@@ -2,6 +2,7 @@ import { CdnPipe } from '../core/cdn.pipe';
 import { OilArtPipe } from '../core/oil-art';
 import { BrandIconComponent } from './brand-icon.component';
 import { Component, computed, inject, input } from '@angular/core';
+import { OrderReviewsComponent } from './order-reviews.component';
 import { DatePipe } from '@angular/common';
 import { InrPipe } from '../core/inr.pipe';
 import { Order, STATUS_STEPS, payMethodLabel } from '../core/models';
@@ -33,7 +34,7 @@ const KN: typeof EN = {
 @Component({
   selector: 'app-order-view',
   standalone: true,
-  imports: [CdnPipe, OilArtPipe, InrPipe, DatePipe, BrandIconComponent],
+  imports: [CdnPipe, OilArtPipe, InrPipe, DatePipe, BrandIconComponent, OrderReviewsComponent],
   template: `
     @let t = tx();
     @let o = order();
@@ -54,6 +55,8 @@ const KN: typeof EN = {
           }
         </ol>
       }
+
+      @if (o.status === 'DELIVERED') { <app-order-reviews [order]="o" /> }
 
       <ul class="items">
         @for (it of o.items; track it.id) {
@@ -79,12 +82,12 @@ const KN: typeof EN = {
     </div>
   `,
   styles: [`
-    .ov { padding: 24px; display: grid; gap: 20px; }
+    .ov { padding: 24px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
     .head { display: flex; justify-content: space-between; gap: 12px; }
     .head small { display: block; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
     .no { font-size: 22px; font-family: var(--serif); color: var(--green-700); }
     .r { text-align: right; }
-    .timeline { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(5, 1fr); }
+    .timeline { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
     .timeline li { position: relative; text-align: center; font-size: 12.5px; color: var(--muted); padding-top: 26px; }
     .timeline li::before { content: ''; position: absolute; top: 9px; left: -50%; width: 100%; height: 3px; background: var(--line); }
     .timeline li:first-child::before { display: none; }
@@ -94,7 +97,7 @@ const KN: typeof EN = {
     .timeline li.now i { box-shadow: 0 0 0 6px rgba(47,122,75,.18); }
     .timeline li.done { color: var(--ink); font-weight: 600; }
     .items { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
-    .items li { display: grid; grid-template-columns: 48px 1fr auto; gap: 12px; align-items: center; }
+    .items li { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
     .items img { width: 48px; height: 48px; border-radius: 10px; object-fit: cover; }
     .items small { display: block; color: var(--muted); }
     .rows { display: grid; gap: 6px; border-top: 1px dashed var(--line); padding-top: 12px; }
@@ -102,11 +105,11 @@ const KN: typeof EN = {
     .total { font-weight: 800; font-size: 18px; }
     .paid { color: var(--ok); font-weight: 700; align-items: center; }
     .paid span { display: inline-flex; align-items: center; gap: 6px; }
-    .paid small { color: var(--muted); font-weight: 400; font-size: 12px; }
+    .paid small { overflow-wrap: anywhere; text-align: right; color: var(--muted); font-weight: 400; font-size: 12px; }
     .alert-pending { background: var(--gold-100); color: #7a5a14; }
     .to { background: var(--sand); border-radius: 14px; padding: 14px 16px; display: grid; gap: 2px; font-size: 14.5px; }
     @media (max-width: 560px) {
-      .timeline span { font-size: 10.5px; }
+      .timeline span { font-size: 10.5px; overflow-wrap: anywhere; }
       .head { flex-direction: column; }
       .r { text-align: left; }
     }

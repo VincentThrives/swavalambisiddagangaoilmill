@@ -51,14 +51,40 @@ cd frontend; npm install; npm start
 Open http://localhost:4220. The dev server proxies `/api` to `localhost:8095`.
 
 ## Tests
-Backend (86 tests): order totals, payment rules (wrong amount, forged signature, webhooks, paying again), logins and lockout, super admin and admin team, customer accounts and addresses, enquiries, dashboard, product photos, and the production password guard. They need the local MongoDB running; each run uses its own throwaway database (`oilmill_test_…`) and deletes it afterwards, so your data is untouched.
+Backend (93 tests): reviews, review photos and review messages (against a stand-in, nothing real is sent), order totals, payment rules (wrong amount, forged signature, webhooks, paying again), logins and lockout, super admin and admin team, customer accounts and addresses, enquiries, dashboard, product photos, and the production password guard. They need the local MongoDB running; each run uses its own throwaway database (`oilmill_test_…`) and deletes it afterwards, so your data is untouched.
 ```powershell
 cd backend; .\mvnw.cmd test
 ```
-Frontend (151 tests, headless Chrome): every page and service, including checkout and retrying a payment, the PhonePe return page, Razorpay, login, My account, tracking, product pages, cart, admin dashboard and team, policies, both languages, and checks that no page links to `/superadmin`.
+Frontend (166 tests, headless Chrome): every page and service, including checkout and retrying a payment, the PhonePe return page, Razorpay, login, My account, tracking, product pages, cart, reviews, admin dashboard and team, policies, both languages, and checks that no page links to `/superadmin`.
 ```powershell
 cd frontend; npm run test:ci
 ```
+
+## Customer reviews
+- **Writing**: once an order is Delivered, each oil in it gets a **Rate this oil** button (My account, or Track order for guests): 1–5 stars and an optional message. One review per oil per order, so every review is from a real buyer.
+- **Approving**: a new review is hidden until someone presses **Approve** in the dashboard's **Reviews** tab, where it can also be hidden or answered. The shop shows only the first name and town.
+- **On the shop**: the average, star bars and reviews are on each oil's page; cards show stars from the third approved review.
+- **Asking by hand**: every delivered order in the dashboard has "Ask for a review on WhatsApp", which opens WhatsApp with the message typed in. Free, no setup.
+
+Three switches for the super admin (Reviews tab), all **off** at first:
+
+| Switch | When on | Needs |
+|---|---|---|
+| Customer photos | Up to 3 photos per review. Shrunk to about 200 KB, location data removed, stored in MongoDB. Turning it off hides the photos but keeps them. | Nothing. The free 512 MB Atlas database holds roughly 2,000 photos along with everything else. |
+| WhatsApp review request | One automatic message when an order is marked Delivered | A WhatsApp Business Platform (Cloud API) account, charged per message by Meta |
+| SMS review request | One automatic SMS when an order is marked Delivered | An MSG91 account with DLT registration, charged per SMS |
+
+The WhatsApp and SMS switches stay locked until these are set on the API service:
+
+| Variable | Where it comes from |
+|---|---|
+| `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID` | Meta for Developers → your app → WhatsApp → API setup (use a permanent system-user token) |
+| `WHATSAPP_REVIEW_TEMPLATE`, `WHATSAPP_REVIEW_LANGUAGE` | Name and language code (`en`, `en_US`, `kn`) of the approved template |
+| `MSG91_AUTH_KEY`, `MSG91_REVIEW_TEMPLATE_ID` | MSG91 dashboard; the template must be DLT-approved |
+
+Submit this text for approval. The values are always: first name, then order number. Use your live shop address in the link.
+- WhatsApp: `Namaste {{1}}, thank you for buying from Swavalambi Siddaganga Oil Mill. How was your oil? Please rate order {{2}} at https://<shop-address>/track`
+- SMS: `Namaste ##VAR1##, thank you for buying from Swavalambi Siddaganga Oil Mill. Please rate order ##VAR2## at https://<shop-address>/track`
 
 ## Online payments (PhonePe, recommended)
 

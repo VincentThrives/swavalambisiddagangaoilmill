@@ -10,6 +10,8 @@ import com.vincent.oilmill.repo.ProductRepository;
 import com.vincent.oilmill.service.StaffService;
 import com.vincent.oilmill.web.dto.StaffDtos;
 import com.vincent.oilmill.service.OrderService;
+import com.vincent.oilmill.service.ReviewRequests;
+import com.vincent.oilmill.service.ReviewService;
 import com.vincent.oilmill.web.dto.LoginRequest;
 import com.vincent.oilmill.web.dto.ProductUpdate;
 import jakarta.validation.Valid;
@@ -31,14 +33,19 @@ public class AdminController {
     private final ProductRepository products;
     private final EnquiryRepository enquiries;
     private final OrderService orderService;
+    private final ReviewService reviews;
+    private final ReviewRequests reviewRequests;
 
     public AdminController(StaffService staff, OrderRepository orders, ProductRepository products,
-                           EnquiryRepository enquiries, OrderService orderService) {
+                           EnquiryRepository enquiries, OrderService orderService, ReviewService reviews,
+                           ReviewRequests reviewRequests) {
         this.staff = staff;
         this.orders = orders;
         this.products = products;
         this.enquiries = enquiries;
         this.orderService = orderService;
+        this.reviews = reviews;
+        this.reviewRequests = reviewRequests;
     }
 
     /** Admin accounts are created by the super admin; the first one comes from ADMIN_USERNAME / ADMIN_PASSWORD. */
@@ -81,6 +88,7 @@ public class AdminController {
         m.put("revenueByProduct", byProduct);
         m.put("openEnquiries", openEnquiries);
         m.put("unpaidOrders", unpaid);
+        m.put("pendingReviews", reviews.waiting());
         return m;
     }
 
@@ -97,7 +105,9 @@ public class AdminController {
         } catch (IllegalArgumentException e) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Unknown status");
         }
-        return orderService.updateStatus(orderNo, s);
+        CustomerOrder o = orderService.updateStatus(orderNo, s);
+        if (s == CustomerOrder.Status.DELIVERED) reviewRequests.delivered(o);
+        return o;
     }
 
     @GetMapping("/products")

@@ -1,5 +1,6 @@
 import { CdnPipe } from '../../core/cdn.pipe';
 import { OilArtPipe } from '../../core/oil-art';
+import { ReviewsPanelComponent } from './reviews-panel.component';
 import { TeamPanelComponent } from './team-panel.component';
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe, KeyValuePipe } from '@angular/common';
@@ -10,17 +11,17 @@ import { AuthService } from '../../core/auth.service';
 import { InrPipe } from '../../core/inr.pipe';
 import { Enquiry, Order, OrderStatus, Product, SHOP, STATUS_STEPS, payMethodLabel } from '../../core/models';
 
-type Tab = 'orders' | 'products' | 'enquiries' | 'team';
+type Tab = 'orders' | 'products' | 'reviews' | 'enquiries' | 'team';
 
 interface Stats {
   totalOrders: number; todayOrders: number; pendingOrders: number; revenue: number;
-  litresSold: number; openEnquiries: number; unpaidOrders: number; revenueByProduct: Record<string, number>;
+  litresSold: number; openEnquiries: number; unpaidOrders: number; pendingReviews: number; revenueByProduct: Record<string, number>;
 }
 
 @Component({
   selector: 'app-admin',
   standalone: true,
-  imports: [CdnPipe, OilArtPipe, FormsModule, RouterLink, DatePipe, KeyValuePipe, InrPipe, TeamPanelComponent],
+  imports: [CdnPipe, OilArtPipe, FormsModule, RouterLink, DatePipe, KeyValuePipe, InrPipe, ReviewsPanelComponent, TeamPanelComponent],
   template: `
     <div class="shell">
       <header class="top">
@@ -28,6 +29,7 @@ interface Stats {
         <nav>
           <button [class.on]="tab() === 'orders'" (click)="tab.set('orders')">Orders @if (stats()?.pendingOrders) {<i>{{ stats()?.pendingOrders }}</i>}</button>
           <button [class.on]="tab() === 'products'" (click)="tab.set('products')">Prices &amp; stock</button>
+          <button [class.on]="tab() === 'reviews'" (click)="tab.set('reviews')">Reviews @if (stats()?.pendingReviews) {<i>{{ stats()?.pendingReviews }}</i>}</button>
           <button [class.on]="tab() === 'enquiries'" (click)="tab.set('enquiries')">Enquiries @if (stats()?.openEnquiries) {<i>{{ stats()?.openEnquiries }}</i>}</button>
           @if (auth.isSuper()) {
             <button [class.on]="tab() === 'team'" (click)="tab.set('team')">Team</button>
@@ -41,7 +43,7 @@ interface Stats {
       </header>
 
       <div class="wrap body">
-        @if (tab() !== 'team' && stats(); as s) {
+        @if (tab() !== 'team' && tab() !== 'reviews' && stats(); as s) {
           <div class="kpis">
             <div class="kpi"><small>Today's orders</small><b>{{ s.todayOrders }}</b></div>
             <div class="kpi"><small>To deliver</small><b>{{ s.pendingOrders }}</b></div>
@@ -101,6 +103,11 @@ interface Stats {
                         <a [href]="'https://wa.me/91' + o.phone" target="_blank" rel="noopener">WhatsApp</a>
                       </span>
                       @if (o.fulfilment === 'DELIVERY') { <small>{{ o.address }}, {{ o.city }} {{ o.pincode }}</small> }
+                      @if (o.status === 'DELIVERED') {
+                        <small class="ask"><a [href]="askReview(o)" target="_blank" rel="noopener">★ Ask for a review on WhatsApp</a>
+                          @if (o.reviewAskedWhatsapp || o.reviewAskedSms) { <span>✓ Asked automatically by {{ [o.reviewAskedWhatsapp ? 'WhatsApp' : '', o.reviewAskedSms ? 'SMS' : ''].filter(Boolean).join(' and ') }}</span> }
+                        </small>
+                      }
                       @if (o.notes) { <small class="note">📝 {{ o.notes }}</small> }
                     </div>
                     <ul>
@@ -175,12 +182,13 @@ interface Stats {
               }
             </div>
           }
+          @case ('reviews') { <app-reviews-panel (changed)="refresh(false)" /> }
           @case ('team') {
             @if (auth.isSuper()) { <app-team-panel /> }
           }
         }
 
-        @if (tab() !== 'team' && stats()?.revenueByProduct; as rbp) {
+        @if (tab() !== 'team' && tab() !== 'reviews' && stats()?.revenueByProduct; as rbp) {
           <section class="card mix">
             <h3>Sales by oil</h3>
             @for (r of rbp | keyvalue; track r.key) {
@@ -231,6 +239,7 @@ interface Stats {
     .cust { display: grid; gap: 2px; font-size: 14.5px; }
     .cust a { color: var(--green-600); font-weight: 600; margin-left: 8px; }
     .cust small { color: var(--muted); }
+    .ask a { margin-left: 0; }
     .note { color: var(--gold-600) !important; }
     .o-body ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 14.5px; }
     .o-body li { display: flex; gap: 6px; }
@@ -284,6 +293,12 @@ export class AdminPage implements OnInit, OnDestroy {
   private router = inject(Router);
   shop = SHOP;
   method = payMethodLabel;
+  readonly Boolean = Boolean;
+  /** Opens WhatsApp with the message typed in; the person at the mill presses send. Free, and works without any setup. */
+  askReview(o: Order) {
+    const text = `Namaste ${o.customerName.trim().split(/\s+/)[0]}, thank you for buying from ${SHOP.name}. How was your oil? Please rate it here: ${location.origin}/track?no=${o.orderNo}`;
+    return `https://wa.me/91${o.phone}?text=${encodeURIComponent(text)}`;
+  }
 
   tab = signal<Tab>('orders');
   stats = signal<Stats | null>(null);

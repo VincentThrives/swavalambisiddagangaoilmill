@@ -3,7 +3,7 @@ import { OilArtPipe } from '../core/oil-art';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { CartService } from '../core/cart.service';
-import { Product, Variant } from '../core/models';
+import { Product, Variant, ProductRating } from '../core/models';
 import { InrPipe } from '../core/inr.pipe';
 import { I18nService } from '../core/i18n.service';
 
@@ -57,6 +57,9 @@ const KN: typeof EN = {
       </div>
 
       <div class="body">
+        @if (rating(); as r) {
+          @if (r.count >= 3) { <a class="rating" [routerLink]="['/oil', p.slug]" fragment="reviews"><i>★</i> {{ r.average.toFixed(1) }} <small>({{ r.count }})</small></a> }
+        }
         <div class="title">
           <a [routerLink]="['/oil', p.slug]"><h3>{{ pt.name }}</h3></a>
           @if (pt.altName) { <span class="alt" [class.kn]="!i18n.isKn()">{{ pt.altName }}</span> }
@@ -114,6 +117,9 @@ const KN: typeof EN = {
     .ribbon { background: rgba(23,52,35,.88); backdrop-filter: blur(6px); border: 1px solid rgba(240,205,127,.5); color: var(--gold-300); font-size: 11.5px; font-weight: 700; letter-spacing: .04em; padding: 5px 10px; border-radius: 999px; }
     .off-tag { background: linear-gradient(180deg, var(--gold-300), var(--gold-500)); box-shadow: 0 6px 14px -6px rgba(0,0,0,.4); color: var(--green-900); font-size: 11.5px; font-weight: 800; padding: 5px 9px; border-radius: 999px; }
     .body { padding: 16px 18px 20px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
+    .rating { display: inline-flex; align-items: center; gap: 4px; justify-self: start; align-self: flex-start; font-weight: 700; font-size: 14px; color: var(--green-800); margin-bottom: -8px; }
+    .rating i { font-style: normal; color: var(--gold-500); font-size: 16px; }
+    .rating small { color: var(--muted); font-weight: 500; }
     .title { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
     h3 { font-size: 23px; color: var(--green-800); letter-spacing: -.01em; }
     .title .alt { color: var(--gold-600); font-size: 14px; }
@@ -162,6 +168,8 @@ const KN: typeof EN = {
 })
 export class ProductCardComponent {
   product = input.required<Product>();
+  /** Average of approved reviews; shown from the third review on, when it starts to mean something. */
+  rating = input<ProductRating>();
   cart = inject(CartService);
   i18n = inject(I18nService);
   tx = this.i18n.dict(EN, KN);

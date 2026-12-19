@@ -1,6 +1,7 @@
 import { CdnPipe } from '../core/cdn.pipe';
 import { OilArtPipe } from '../core/oil-art';
 import { IconComponent } from '../components/icon.component';
+import { ProductReviewsComponent } from '../components/product-reviews.component';
 import { Component, computed, inject, input, signal, effect } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ApiService, errorMessage } from '../core/api.service';
@@ -45,7 +46,7 @@ const KN: typeof EN = {
 @Component({
   selector: 'app-product',
   standalone: true,
-  imports: [CdnPipe, OilArtPipe, IconComponent, RouterLink, InrPipe, ProductCardComponent, RevealDirective],
+  imports: [CdnPipe, OilArtPipe, IconComponent, RouterLink, InrPipe, ProductCardComponent, ProductReviewsComponent, RevealDirective],
   template: `
     @let t = tx();
     <section class="pd-hero" [style.--accent]="product()?.accent || '#d9a441'">
@@ -176,6 +177,8 @@ const KN: typeof EN = {
           </div>
         </section>
 
+        <app-product-reviews [slug]="p.slug" />
+
         @if (others().length) {
           <section class="more">
             <div class="more-head" reveal>
@@ -183,7 +186,7 @@ const KN: typeof EN = {
               <div class="ornament left"><i></i></div>
             </div>
             <div class="grid">
-              @for (o of others(); track o.id; let i = $index) { <app-product-card [product]="o" [reveal]="i * 90" /> }
+              @for (o of others(); track o.id; let i = $index) { <app-product-card [product]="o" [rating]="ratings()[o.id]" [reveal]="i * 90" /> }
             </div>
           </section>
         }
@@ -346,6 +349,7 @@ const KN: typeof EN = {
 export class ProductPage {
   slug = input.required<string>();
   private api = inject(ApiService);
+  ratings = this.api.ratings;
   private cart = inject(CartService);
   private router = inject(Router);
   i18n = inject(I18nService);
@@ -377,6 +381,7 @@ export class ProductPage {
       });
       onCleanup(() => load.unsubscribe()); // a slow answer for the previous oil must not replace this one
     }, { allowSignalWrites: true });
+    this.api.loadRatings();
     this.api.loadProducts().subscribe({ error: () => {} });
   }
 

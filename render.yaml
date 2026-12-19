@@ -61,6 +61,19 @@ services:
         sync: false
       - key: RAZORPAY_WEBHOOK_SECRET
         sync: false
+      # Automatic review requests (optional; leave empty until the accounts exist, see README "Customer reviews").
+      - key: WHATSAPP_TOKEN
+        sync: false
+      - key: WHATSAPP_PHONE_ID
+        sync: false
+      - key: WHATSAPP_REVIEW_TEMPLATE
+        sync: false
+      - key: WHATSAPP_REVIEW_LANGUAGE
+        value: en
+      - key: MSG91_AUTH_KEY
+        sync: false
+      - key: MSG91_REVIEW_TEMPLATE_ID
+        sync: false
 
   # ---- Storefront: Angular, served as static files ----
   - type: web
