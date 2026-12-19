@@ -59,6 +59,49 @@ describe('AdminPage', () => {
     expect(t.page.updateLink(unpaid())).toBeNull();
   });
 
+  it('has the right WhatsApp words for every step, and a free link to ask for a review', () => {
+    const t = open();
+    const said = (status: any) => decodeURIComponent(t.page.updateLink(order({ status }))!);
+    expect(said('PLACED')).toContain('has been received');
+    expect(said('CONFIRMED')).toContain('is confirmed');
+    expect(said('PACKED')).toContain('is packed');
+    expect(said('OUT_FOR_DELIVERY')).toContain('is out for delivery');
+    expect(said('CANCELLED')).toContain('has been cancelled');
+    const ask = decodeURIComponent(t.page.askReview(order()));
+    expect(ask).toContain('https://wa.me/919845012345');
+    expect(ask).toContain('/track?no=SSO-1');
+  });
+
+  it('a refused status change goes back to the real status and says why', async () => {
+    const t = open();
+    await t.settle();
+    const select = () => t.el.querySelector<HTMLSelectElement>('select.status')!;
+    expect(select().value).toBe('PLACED');
+    select().value = 'PACKED';
+    select().dispatchEvent(new Event('change'));
+    await t.settle();
+    t.fail('/api/admin/orders/SSO-1/status', 409, 'This order is not paid yet.');
+    await t.settle();
+    expect(t.text()).toContain('not paid yet');
+    expect(select().value).toBe('PLACED');
+    expect(t.page.justMoved()).toBeNull();
+  });
+
+  it('looks for new orders every minute, without touching prices being edited', () => {
+    jasmine.clock().install();
+    try {
+      const t = open();
+      jasmine.clock().tick(60_500);
+      t.http.expectOne('/api/admin/orders').flush([order({ id: 8, orderNo: 'SSO-8' })]);
+      t.http.expectNone('/api/admin/products');
+      expect(shown(t)).toEqual([8]);
+      t.http.expectOne('/api/admin/stats').flush(STATS);
+      t.fixture.destroy();
+      jasmine.clock().tick(120_000);
+      t.http.expectNone('/api/admin/orders');
+    } finally { jasmine.clock().uninstall(); }
+  });
+
   it('an unpaid order can only be cancelled', () => {
     const t = open();
     t.page.filter.set('UNPAID');
@@ -150,6 +193,24 @@ describe('TeamPanelComponent', () => {
     t.fixture.detectChanges();
     return t;
   }
+
+  it('says what went wrong instead of pretending it worked', () => {
+    const t = open();
+    spyOn(window, 'confirm').and.returnValue(true);
+    spyOn(window, 'prompt').and.returnValue('long-enough');
+    t.page.toggle(RAVI);
+    t.fail(URL + '/1', 404, 'Admin not found');
+    expect(t.page.msg()).toEqual({ ok: false, text: 'Admin not found' });
+    t.page.reset(RAVI);
+    t.http.expectOne(r => r.url.startsWith(URL + '/1/')).flush({ message: 'Too short' }, { status: 400, statusText: 'x' });
+    expect(t.page.msg()!.text).toBe('Too short');
+    t.page.startAdd();
+    t.page.draft = { name: 'Manju', username: 'ravi', password: 'long-enough' };
+    t.page.create();
+    t.fail(URL, 409, 'That username is taken');
+    expect(t.page.msg()!.text).toBe('That username is taken');
+    expect(t.page.adding()).toBeTrue();
+  });
 
   it('suggests a strong password and checks the form before creating', () => {
     const t = open();

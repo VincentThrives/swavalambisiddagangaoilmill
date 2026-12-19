@@ -162,23 +162,32 @@ public class PhonePeGateway {
             throw new ApiException(HttpStatus.BAD_GATEWAY, "PhonePe login failed. Please choose another payment option.");
         }
         JsonNode t = json.readTree(res.body());
-        token = t.path("access_token").asText();
+        String fresh = t.path("access_token").asText("");
+        if (fresh.isEmpty()) throw new IllegalStateException("No access_token in PhonePe response");
+        token = fresh;
         long exp = t.path("expires_at").asLong(0);
         tokenExpiresAt = exp > 0 ? exp : now + 600;
         return token;
     }
 
     private JsonNode call(HttpRequest.Builder req) throws Exception {
-        HttpResponse<String> res = http.send(req.header("Authorization", "O-Bearer " + token())
-                .timeout(Duration.ofSeconds(20)).build(), HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> res = send(req);
         if (res.statusCode() == 401) {
-            synchronized (this) { token = null; } // force a fresh token next time
+            // PhonePe ended our login early: log in again and repeat once, so the customer does not notice.
+            synchronized (this) { token = null; }
+            res = send(req);
+            if (res.statusCode() == 401) synchronized (this) { token = null; }
         }
         if (res.statusCode() / 100 != 2) {
             log.error("PhonePe API {} -> {} {}", res.request().uri(), res.statusCode(), res.body());
             throw new ApiException(HttpStatus.BAD_GATEWAY, "PhonePe returned an error. Please try again.");
         }
         return json.readTree(res.body());
+    }
+
+    private HttpResponse<String> send(HttpRequest.Builder req) throws Exception {
+        return http.send(req.setHeader("Authorization", "O-Bearer " + token())
+                .timeout(Duration.ofSeconds(20)).build(), HttpResponse.BodyHandlers.ofString());
     }
 
     /** PhonePe paymentMode -> our short method name. */

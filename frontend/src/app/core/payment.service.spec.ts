@@ -57,6 +57,26 @@ describe('PaymentService', () => {
     expect((window as any).leftForPhonePe).toBeTrue();
   });
 
+  it('Razorpay: a window that could not load says so, and the next try loads it again', async () => {
+    const fake = window.Razorpay;
+    delete window.Razorpay;
+    const scripts: HTMLScriptElement[] = [];
+    spyOn(document.body, 'appendChild').and.callFake(((s: HTMLScriptElement) => { scripts.push(s); return s; }) as any);
+    const first = pay.pay(checkoutFor(unpaid(), 'RAZORPAY', false));
+    await tick();
+    scripts[0].onerror!(new Event('error'));
+    await expectAsync(first).toBeRejectedWithError(/Check your internet/);
+
+    const second = pay.pay(checkoutFor(unpaid(), 'RAZORPAY', false));
+    await tick();
+    expect(scripts.length).toBe(2);
+    window.Razorpay = fake;
+    scripts[1].onload!(new Event('load'));
+    await tick();
+    opened.modal.ondismiss();
+    await expectAsync(second).toBeRejectedWithError(PaymentCancelled);
+  });
+
   it('test mode: saying no cancels', async () => {
     spyOn(window, 'confirm').and.returnValue(false);
     await expectAsync(pay.pay(checkoutFor(unpaid()))).toBeRejectedWithError(PaymentCancelled);

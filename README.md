@@ -51,11 +51,11 @@ cd frontend; npm install; npm start
 Open http://localhost:4220. The dev server proxies `/api` to `localhost:8095`.
 
 ## Tests
-Backend (94 tests): reviews, review photos and review messages (against a stand-in, nothing real is sent), order totals, payment rules (wrong amount, forged signature, webhooks, paying again), logins and lockout, super admin and admin team, customer accounts and addresses, enquiries, dashboard, product photos, and the production password guard. They need the local MongoDB running; each run uses its own throwaway database (`oilmill_test_…`) and deletes it afterwards, so your data is untouched.
+Backend (111 tests): what is sent to PhonePe and Razorpay and what happens when they fail (against stand-ins), reviews, review photos and review messages (against a stand-in, nothing real is sent), order totals, payment rules (wrong amount, forged signature, webhooks, paying again), logins and lockout, super admin and admin team, customer accounts and addresses, enquiries, dashboard, product photos, and the production password guard. They need the local MongoDB running; each run uses its own throwaway database (`oilmill_test_…`) and deletes it afterwards, so your data is untouched.
 ```powershell
 cd backend; .\mvnw.cmd test
 ```
-Frontend (172 tests, headless Chrome): every page and service, including checkout and retrying a payment, the PhonePe return page, Razorpay, login, My account, tracking, product pages, cart, reviews, admin dashboard and team, policies, both languages, and checks that no page links to `/superadmin`.
+Frontend (194 tests, headless Chrome): every page and service, including checkout and retrying a payment, the PhonePe return page, Razorpay, login, My account, tracking, product pages, cart, reviews, admin dashboard and team, policies, both languages, and checks that no page links to `/superadmin`.
 ```powershell
 cd frontend; npm run test:ci
 ```

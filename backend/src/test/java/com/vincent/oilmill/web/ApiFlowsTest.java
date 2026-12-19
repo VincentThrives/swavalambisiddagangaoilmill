@@ -390,6 +390,33 @@ class ApiFlowsTest {
         }
 
         @Test
+        void aSignedPhonePeWebhookIsAcceptedButJunkInItChangesNothing() throws Exception {
+            String hash = java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest("hook:pass".getBytes()));
+            for (String body : new String[]{"{\"event\":\"checkout.order.completed\",\"payload\":{\"merchantOrderId\":\"SSO-000000-0000-1\"}}",
+                    "{\"event\":\"checkout.order.completed\"}", "{\"event\":\"something.else\"}"}) {
+                mvc.perform(post("/api/payments/phonepe/webhook").header("Authorization", hash).contentType(MediaType.APPLICATION_JSON).content(body))
+                        .andExpect(status().isOk());
+            }
+            // Unreadable: an error makes PhonePe send it again.
+            mvc.perform(post("/api/payments/phonepe/webhook").header("Authorization", hash).contentType(MediaType.APPLICATION_JSON).content("not json"))
+                    .andExpect(status().isInternalServerError());
+            assertThat(razorpay("not json", "hook-secret")).isEqualTo(500);
+            assertThat(razorpay("{\"event\":\"refund.created\"}", "hook-secret")).isEqualTo(200);
+        }
+
+        @Test
+        void thePaymentWindowsAnswerIsCheckedBeforeTheOrderIsPaid() throws Exception {
+            JsonNode o = place(uniquePhone(), "RAZORPAY");
+            String url = "/api/orders/" + o.get("orderNo").asText() + "/verify";
+            call(post(url), null, Map.of("razorpayOrderId", "")).andExpect(status().isBadRequest());
+            call(post(url), null, Map.of("razorpayOrderId", "order_of_someone_else", "razorpayPaymentId", "pay_1", "razorpaySignature", "x"))
+                    .andExpect(status().isBadRequest());
+            assertThat(paid(o)).isEqualTo("PENDING");
+            call(post(url), null, Map.of("razorpayOrderId", o.get("razorpayOrderId").asText(), "razorpayPaymentId", "pay_1", "razorpaySignature", "mock"))
+                    .andExpect(jsonPath("$.paymentStatus").value("PAID"));
+        }
+
+        @Test
         void severalUnpaidPhonePeOrdersCanExistAndBeRetried() throws Exception {
             for (int i = 0; i < 2; i++) {
                 String phone = uniquePhone();
@@ -427,6 +454,26 @@ class ApiFlowsTest {
             call(patch("/api/admin/orders/" + o.get("orderNo").asText() + "/status"), t, Map.of("status", "LOST")).andExpect(status().isBadRequest());
             call(post("/api/orders/" + o.get("orderNo").asText() + "/phonepe/check"), null, Map.of("phone", phone));
             assertThat(read(call(get("/api/admin/stats"), t, null)).get("revenue").asLong()).isEqualTo(before + o.get("total").asLong());
+        }
+
+        @Test
+        void aNewPriceIsChargedAtOnceAndAWrongOneChangesNothing() throws Exception {
+            String t = superToken();
+            JsonNode p = read(call(get("/api/admin/products"), t, null)).get(1), v = p.get("variants").get(0);
+            String url = "/api/admin/products/" + p.get("id").asLong();
+            long id = v.get("id").asLong();
+            int price = v.get("price").asInt();
+            for (int bad : new int[]{0, -5}) {
+                call(put(url), t, Map.of("name", "Broken", "variants", java.util.List.of(Map.of("id", id, "price", bad)))).andExpect(status().isBadRequest());
+            }
+            call(put(url), t, Map.of("variants", java.util.List.of(Map.of("id", 999_999, "price", 10)))).andExpect(status().isBadRequest());
+            assertThat(read(call(get("/api/admin/products"), t, null)).get(1)).isEqualTo(p);
+
+            call(put(url), t, Map.of("variants", java.util.List.of(Map.of("id", id, "price", price + 7, "mrp", price + 100)))).andExpect(status().isOk());
+            assertThat(read(call(post("/api/orders"), null, order(uniquePhone(), id, 1))).at("/order/subtotal").asInt()).isEqualTo(price + 7);
+            call(put(url), t, Map.of("variants", java.util.List.of(Map.of("id", id, "inStock", false)))).andExpect(status().isOk());
+            call(post("/api/orders"), null, order(uniquePhone(), id, 1)).andExpect(status().isConflict());
+            call(put(url), t, Map.of("variants", java.util.List.of(Map.of("id", id, "inStock", true, "price", price, "mrp", v.get("mrp").asInt())))).andExpect(status().isOk());
         }
 
         @Test

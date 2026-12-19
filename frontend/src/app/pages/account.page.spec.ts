@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { AccountPage } from './account.page';
 import { CartService } from '../core/cart.service';
-import { PaymentService } from '../core/payment.service';
+import { PaymentCancelled, PaymentService } from '../core/payment.service';
 import { Order } from '../core/models';
 import { CUSTOMER, checkoutFor, clearStorage, logInCustomer, order, page, product, unpaid, variant } from '../../testing/fixtures';
 
@@ -113,6 +113,51 @@ describe('AccountPage', () => {
     t.page.savePassword();
     t.http.expectOne('/api/me/password').flush(null);
     expect(t.page.pw).toEqual({ current: '', next: '' });
+  });
+
+  it('says what went wrong and keeps what was typed', async () => {
+    const t = open([unpaid()]);
+    t.page.profile.name = ' ';
+    t.page.saveProfile();
+    t.http.expectNone({ method: 'PUT', url: '/api/me' });
+    expect(t.page.msg()!.ok).toBeFalse();
+
+    t.page.pw = { current: 'wrong-one', next: 'long-enough' };
+    t.page.savePassword();
+    t.fail('/api/me/password', 400, 'Current password is wrong');
+    expect(t.page.msg()).toEqual({ ok: false, text: 'Current password is wrong' });
+    expect(t.page.pw.next).toBe('long-enough');
+    expect(t.page.busy()).toBeFalse();
+
+    t.page.editAddress(SHOP);
+    t.page.saveAddress();
+    t.fail('/api/me/addresses/4', 404, 'Address not found');
+    expect(t.page.editing()).not.toBeNull();
+    expect(t.page.busy()).toBeFalse();
+
+    spyOn(TestBed.inject(PaymentService), 'pay').and.rejectWith(new PaymentCancelled());
+    const paying = t.page.payNow(unpaid());
+    t.http.expectOne('/api/orders/SSO-1/pay').flush(checkoutFor(unpaid()));
+    await paying;
+    expect(t.page.msg()!.ok).toBeFalse();
+    expect(t.page.orders()[0].paymentStatus).toBe('PENDING');
+    expect(t.page.busy()).toBeFalse();
+  });
+
+  it('says so when the saved addresses cannot be loaded', () => {
+    const t = page(AccountPage);
+    t.http.expectOne('/api/me/orders').flush([]);
+    t.fail('/api/me/addresses', 503, 'Please try again');
+    expect(t.page.msg()).toEqual({ ok: false, text: 'Please try again' });
+  });
+
+  it('an open order moves on by itself', () => {
+    const t = open([order(), order({ orderNo: 'SSO-2' })]);
+    t.page.open.set('SSO-1');
+    t.fixture.detectChanges();
+    document.dispatchEvent(new Event('visibilitychange'));
+    t.http.expectOne(r => r.url === '/api/orders/SSO-1').flush(order({ status: 'PACKED', updatedAt: '2026-12-18T12:00:00Z' }));
+    expect(t.page.orders().map(o => o.status)).toEqual(['PACKED', 'PLACED']);
   });
 
   it('logs out', () => {

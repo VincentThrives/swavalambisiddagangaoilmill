@@ -1,7 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import { NavigationEnd, Router, provideRouter } from '@angular/router';
+import { CartService } from './core/cart.service';
 import { AppComponent } from './app.component';
 import { I18nService } from './core/i18n.service';
 import { clearStorage } from '../testing/fixtures';
@@ -40,6 +41,20 @@ describe('AppComponent (site header and footer)', () => {
     langButtons()[0].click();
     fixture.detectChanges();
     expect(el.querySelector('.links')!.textContent).toContain('Shop oils');
+  });
+
+  it('knows which page it is on, and closes the cart when the page changes', () => {
+    const cart = TestBed.inject(CartService);
+    const go = (url: string) => (TestBed.inject(Router).events as any).next(new NavigationEnd(1, url, url));
+    cart.drawerOpen.set(true);
+    go('/superadmin/dashboard');
+    expect(fixture.componentInstance.isAdmin()).toBeTrue();
+    expect(cart.drawerOpen()).toBeFalse();
+    go('/checkout');
+    expect(fixture.componentInstance.isAdmin()).toBeFalse();
+    expect(fixture.componentInstance.onCheckout()).toBeTrue();
+    go('/oil/groundnut-oil');
+    expect(fixture.componentInstance.onCheckout()).toBeFalse();
   });
 
   it('footer switch works too', () => {

@@ -362,13 +362,16 @@ export class AdminPage implements OnInit, OnDestroy {
   }
 
   setStatus(o: Order, s: OrderStatus) {
+    const show = (x: Order) => this.orders.update(list => list.map(y => y.id === o.id ? x : y));
+    this.error.set(null);
+    show({ ...o, status: s }); // shown at once; put back if the server refuses, or the dropdown would keep the wrong status
     this.api.setStatus(o.orderNo, s).subscribe({
       next: u => {
         this.orders.update(list => list.map(x => x.id === u.id ? u : x));
         this.justMoved.set(u);
         this.api.stats().subscribe(st => this.stats.set(st));
       },
-      error: e => this.error.set(errorMessage(e)),
+      error: e => { show(o); this.error.set(errorMessage(e)); },
     });
   }
 

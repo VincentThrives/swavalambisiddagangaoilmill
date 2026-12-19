@@ -2,8 +2,10 @@ import { OrderReviewsComponent } from './order-reviews.component';
 import { OrderViewComponent } from './order-view.component';
 import { ProductCardComponent } from './product-card.component';
 import { ProductReviewsComponent } from './product-reviews.component';
-import { ReviewsPanelComponent } from '../pages/admin/reviews-panel.component';
+import { ReviewsPanelComponent, StaffPhotoComponent } from '../pages/admin/reviews-panel.component';
 import { shrinkPhoto } from '../core/photo';
+import { ApiService } from '../core/api.service';
+import { TestBed } from '@angular/core/testing';
 import { AdminReview, PublicReview, Reviewable } from '../core/models';
 import { clearStorage, order, page, product } from '../../testing/fixtures';
 
@@ -89,6 +91,34 @@ describe('Rating an oil from a delivered order', () => {
     expect(t.el.querySelector('input[type=file]')).not.toBeNull();
   });
 
+  it('explains a file that is not a photo, and keeps the good one', async () => {
+    const t = open(true);
+    const files = new DataTransfer();
+    files.items.add(new File(['hello'], 'x.jpg', { type: 'image/jpeg' }));
+    files.items.add(await photoFile(20, 20));
+    await t.page.addPhotos({ target: { files: files.files, value: '' } } as unknown as Event);
+    expect(t.text()).toContain('could not be opened');
+    expect(t.page.photos().length).toBe(1);
+  });
+
+  it('sends the photos, and only once when tapped twice', async () => {
+    const t = open(true);
+    const files = new DataTransfer();
+    files.items.add(await photoFile(20, 20));
+    await t.page.addPhotos({ target: { files: files.files, value: '' } } as unknown as Event);
+    t.page.rating.set(5);
+    t.page.send(item);
+    t.page.send(item);
+    const req = t.http.expectOne('/api/orders/SSO-1/reviews');
+    expect(req.request.body.photos.length).toBe(1);
+  });
+
+  it('shows nothing extra when the reviews cannot be loaded', () => {
+    const t = page(OrderReviewsComponent, { order: order({ status: 'DELIVERED' }) });
+    t.fail(LIST, 500, 'down');
+    expect(t.text()).toBe('');
+  });
+
   it('keeps what was typed when the server refuses', () => {
     const t = open(false);
     t.page.rating.set(5);
@@ -118,6 +148,39 @@ describe('Reviews on the oil page', () => {
     expect(t.el.querySelectorAll('article').length).toBe(6);
     t.click('Show more reviews');
     expect(t.el.querySelectorAll('article').length).toBe(8);
+  });
+
+  it('opens a photo large and closes it again', () => {
+    const t = page(ProductReviewsComponent, { slug: 'groundnut-oil' });
+    t.http.expectOne('/api/products/groundnut-oil/reviews').flush({ average: 5, count: 1, stars: [0, 0, 0, 0, 1], reviews: [review(1, { photos: ['abc'] })] });
+    expect(t.text()).toContain('1 review');
+    expect(t.text()).not.toContain('1 reviews');
+    t.el.querySelector<HTMLButtonElement>('.pics button')!.click();
+    t.fixture.detectChanges();
+    const box = t.el.querySelector('dialog')!;
+    expect(box.open).toBeTrue();
+    expect(box.querySelector('img')!.getAttribute('src')).toBe('/api/reviews/photos/abc');
+    box.click();
+    expect(box.open).toBeFalse();
+  });
+
+  it('never shows the last oil\'s reviews on the next oil', () => {
+    const t = page(ProductReviewsComponent, { slug: 'groundnut-oil' });
+    t.http.expectOne('/api/products/groundnut-oil/reviews').flush({ average: 5, count: 1, stars: [0, 0, 0, 0, 1], reviews: [review(1)] });
+    t.fixture.componentRef.setInput('slug', 'coconut-oil');
+    t.fixture.detectChanges();
+    expect(t.text()).not.toContain('Review 1');
+    t.fail('/api/products/coconut-oil/reviews', 500, 'down');
+    expect(t.text()).toBe('');
+  });
+
+  it('asks for the card stars once per visit', () => {
+    const t = page(ProductReviewsComponent, { slug: 'x' });
+    const api = TestBed.inject(ApiService);
+    api.loadRatings();
+    api.loadRatings();
+    t.http.expectOne('/api/reviews/ratings').flush([{ productId: 4, average: 4.8, count: 12 }]);
+    expect(api.ratings()[4].count).toBe(12);
   });
 
   it('says so honestly when there are none', () => {
@@ -176,6 +239,43 @@ describe('Reviews in the dashboard', () => {
     expect(req.request.body).toEqual({ reply: 'Thank you!' });
     req.flush(review({ reply: 'Thank you!' }));
     expect(t.text()).toContain('Your reply Thank you!');
+  });
+
+  it('deletes a photo only after a yes', () => {
+    const t = open(false);
+    const yes = spyOn(window, 'confirm').and.returnValue(false);
+    const r = review({ photos: ['p1', 'p2'] });
+    t.page.removePhoto(r, 'p1');
+    t.http.expectNone('/api/admin/reviews/1/photos/p1');
+    yes.and.returnValue(true);
+    t.page.removePhoto(r, 'p1');
+    const req = t.http.expectOne('/api/admin/reviews/1/photos/p1');
+    expect(req.request.method).toBe('DELETE');
+    req.flush(review({ photos: ['p2'] }));
+    expect(t.page.reviews()[0].photos).toEqual(['p2']);
+  });
+
+  it('loads a waiting photo with the staff login and frees it afterwards', () => {
+    const t = page(StaffPhotoComponent, { id: 'p1' });
+    expect(t.el.querySelector('img')).toBeNull();
+    t.http.expectOne('/api/admin/reviews/photos/p1').flush(new Blob(['x'], { type: 'image/jpeg' }));
+    t.fixture.detectChanges();
+    const src = t.el.querySelector('img')!.src;
+    expect(src).toMatch(/^blob:/);
+    const free = spyOn(URL, 'revokeObjectURL').and.callThrough();
+    t.fixture.destroy();
+    expect(free).toHaveBeenCalledWith(src);
+  });
+
+  it('reads the switches from the server for the super admin, and says when that fails', () => {
+    sessionStorage.setItem('sso-admin-session', JSON.stringify({ token: 't', username: 'o', name: 'Owner', role: 'SUPER_ADMIN' }));
+    const t = page(ReviewsPanelComponent);
+    t.http.expectOne('/api/superadmin/options').flush({ ...OFF, reviewWhatsapp: true });
+    expect(t.el.querySelectorAll('[role=switch]').length).toBe(0);
+    t.fixture.detectChanges();
+    expect([...t.el.querySelectorAll('[role=switch]')].map(b => b.getAttribute('aria-checked'))).toEqual(['false', 'true', 'false']);
+    t.fail('/api/admin/reviews', 500, 'Server is busy');
+    expect(t.text()).toContain('Server is busy');
   });
 
   it('hides the switches from mill admins', () => {

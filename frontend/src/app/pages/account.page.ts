@@ -383,7 +383,7 @@ export class AccountPage implements OnInit {
 
   // ---- addresses ----
   private loadAddresses() {
-    this.account.addresses().subscribe(a => this.addresses.set(a));
+    this.account.addresses().subscribe({ next: a => this.addresses.set(a), error: e => this.flash(false, errorMessage(e)) });
   }
 
   newAddress() {

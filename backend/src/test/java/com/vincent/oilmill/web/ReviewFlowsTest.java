@@ -200,6 +200,22 @@ class ReviewFlowsTest {
     }
 
     @Test
+    void tappingSendManyTimesAtOnceLeavesOneReview() throws Exception {
+        Bought b = delivered(5);
+        int before = read(call(get("/api/admin/reviews"), boss, null)).size();
+        try (var pool = java.util.concurrent.Executors.newFixedThreadPool(6)) {
+            var go = new java.util.concurrent.CountDownLatch(1);
+            List<java.util.concurrent.Future<Integer>> taps = new ArrayList<>();
+            for (int i = 0; i < 6; i++) taps.add(pool.submit(() -> { go.await(); return review(b, 5, "good").andReturn().getResponse().getStatus(); }));
+            go.countDown();
+            List<Integer> got = new ArrayList<>();
+            for (var tap : taps) got.add(tap.get());
+            assertThat(got).containsOnlyOnce(201).containsOnly(201, 409);
+        }
+        assertThat(read(call(get("/api/admin/reviews"), boss, null))).hasSize(before + 1);
+    }
+
+    @Test
     void photosFollowTheSuperAdminsSwitch() throws Exception {
         Bought b = delivered(2);
         String ok = image("jpg", 40);

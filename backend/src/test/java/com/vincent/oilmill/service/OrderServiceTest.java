@@ -285,6 +285,32 @@ class OrderServiceTest {
     // ---- mill side ----
 
     @Test
+    void moneyForACancelledOrderIsRecordedButTheOrderStaysCancelled() {
+        CustomerOrder o = unpaid();
+        o.status = Status.CANCELLED;
+        service.confirmFromWebhook("order_1", "pay_1", "upi", 149900);
+        assertThat(o.paymentStatus).isEqualTo(PaymentStatus.PAID); // so the mill sees a refund is due
+        assertThat(o.status).isEqualTo(Status.CANCELLED);
+        assertThat(o.paymentRef).isEqualTo("pay_1");
+    }
+
+    @Test
+    void anOrderFromBeforeStepTimesExistedCanStillMoveOn() {
+        CustomerOrder o = unpaid();
+        o.paymentStatus = PaymentStatus.PAID;
+        o.status = Status.PLACED;
+        o.statusTimes = null;
+        service.updateStatus("SSO-1", Status.PACKED);
+        assertThat(o.statusTimes).containsOnlyKeys(Status.PACKED);
+    }
+
+    @Test
+    void homeDeliveryNeedsAnAddress() {
+        PlaceOrderRequest r = request(null, line(1, 1));
+        refused(() -> service.place(new PlaceOrderRequest(r.name(), r.phone(), null, " ", r.city(), r.pincode(), null, null, null, r.items()), null), 400, "Address");
+    }
+
+    @Test
     void anUnpaidOrderCanOnlyBeCancelled() {
         CustomerOrder o = unpaid();
         for (Status s : new Status[] { Status.PLACED, Status.CONFIRMED, Status.PACKED, Status.DELIVERED }) {
