@@ -169,16 +169,14 @@ const KN: typeof EN = {
         </div>
       </footer>
 
-      <!-- Floating assistant; WhatsApp is inside it, and takes its place when the super admin turns it off -->
+      <!-- Floating assistant, above the WhatsApp button. The super admin can turn the assistant off; WhatsApp always stays. -->
       @if (settings()?.assistant !== false) {
         <button type="button" class="ask-fab" (click)="chat.set(true)" [hidden]="chat()" aria-haspopup="dialog"><app-icon name="chat" [size]="26" /><span>{{ t.askUs }}</span></button>
         @defer (when chat()) { <app-assistant [open]="chat()" [settings]="settings()" (closed)="chat.set(false)" /> }
-      } @else {
+      }
       <a class="wa-fab" [href]="wa(t.waOrder)" target="_blank" rel="noopener" [attr.aria-label]="t.waOrderLabel">
         <svg viewBox="0 0 32 32" width="28" height="28"><path fill="#fff" d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3Zm0 23.7c-2 0-4-.5-5.7-1.6l-.4-.2-3.9 1 1-3.8-.3-.4A10.7 10.7 0 1 1 16 26.7Zm5.9-8c-.3-.2-1.9-1-2.2-1-.3-.2-.5-.2-.7.1l-1 1.3c-.2.2-.4.2-.7.1a8.8 8.8 0 0 1-4.4-3.8c-.3-.6.3-.5 1-1.7.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6 0-.9.4-.3.3-1.2 1.1-1.2 2.8s1.2 3.2 1.4 3.5c.2.2 2.3 3.6 5.7 5 2.1.9 3 1 4 .8.7-.1 1.9-.8 2.2-1.5.3-.8.3-1.4.2-1.5 0-.2-.3-.3-.6-.4Z"/></svg>
       </a>
-
-      }
 
       <!-- Sticky mobile cart bar: one tap to checkout from anywhere -->
       @if (cart.count() > 0 && !onCheckout()) {
@@ -251,7 +249,7 @@ const KN: typeof EN = {
     .wa-fab { position: fixed; right: 20px; bottom: 22px; z-index: 45; width: 58px; height: 58px; border-radius: 50%; background: #25d366; display: grid; place-items: center; box-shadow: 0 12px 28px -8px rgba(37,211,102,.7); animation: pulse 2.6s infinite; }
     @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(37,211,102,.45), 0 12px 28px -8px rgba(37,211,102,.7);} 50% { box-shadow: 0 0 0 12px rgba(37,211,102,0), 0 12px 28px -8px rgba(37,211,102,.7);} }
 
-    .ask-fab { position: fixed; right: 20px; bottom: 22px; z-index: 45; height: 58px; padding: 0 22px 0 18px; border-radius: 999px; border: 2px solid var(--gold-500); background: var(--green-700); color: #fff; display: inline-flex; align-items: center; gap: 9px; font-weight: 700; font-size: 16px; cursor: pointer; box-shadow: 0 14px 30px -10px rgba(16,36,25,.75); transition: transform .15s; }
+    .ask-fab { position: fixed; right: 20px; bottom: 92px; z-index: 45; height: 58px; padding: 0 22px 0 18px; border-radius: 999px; border: 2px solid var(--gold-500); background: var(--green-700); color: #fff; display: inline-flex; align-items: center; gap: 9px; font-weight: 700; font-size: 16px; cursor: pointer; box-shadow: 0 14px 30px -10px rgba(16,36,25,.75); transition: transform .15s; }
     .ask-fab[hidden] { display: none; }
     .ask-fab:hover { transform: translateY(-2px); }
     .ask-fab app-icon { color: var(--gold-300); }
@@ -292,7 +290,7 @@ const KN: typeof EN = {
       .mbar .btn { flex: none; white-space: nowrap; padding: 0 16px; }
       .mbar small { display: block; font-size: 12px; color: var(--gold-300); }
       .wa-fab { bottom: 90px; width: 52px; height: 52px; }
-      .ask-fab { right: 14px; bottom: 90px; width: 60px; height: 60px; padding: 0; flex-direction: column; justify-content: center; gap: 1px; font-size: 11px; line-height: 1.1; }
+      .ask-fab { right: 16px; bottom: 152px; width: 60px; height: 60px; padding: 0; flex-direction: column; justify-content: center; gap: 1px; font-size: 11px; line-height: 1.1; }
       .toast { bottom: 92px; left: 10px; right: 10px; transform: none; animation: rise .3s ease both; white-space: normal; justify-content: space-between; border-radius: 16px; font-size: 13.5px; }
       .toast button { flex: none; }
       .cols { grid-template-columns: minmax(0, 1fr); gap: 26px; }

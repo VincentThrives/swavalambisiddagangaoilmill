@@ -57,10 +57,10 @@ describe('AppComponent (site header and footer)', () => {
     expect(fixture.componentInstance.onCheckout()).toBeFalse();
   });
 
-  it('offers the assistant, or WhatsApp when the super admin turned it off', () => {
+  it('always offers WhatsApp, and the assistant unless the super admin turned it off', () => {
     const http = TestBed.inject(HttpTestingController);
     expect(el.querySelector('.ask-fab')!.textContent).toContain('Ask us');
-    expect(el.querySelector('.wa-fab')).toBeNull();
+    expect(el.querySelector('.wa-fab')).not.toBeNull();
     http.expectOne('/api/settings').flush({ assistant: false });
     fixture.detectChanges();
     expect(el.querySelector('.ask-fab')).toBeNull();

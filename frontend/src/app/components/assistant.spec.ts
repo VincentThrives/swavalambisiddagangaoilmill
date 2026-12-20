@@ -219,7 +219,7 @@ describe('Assistant tab in the dashboard', () => {
     const req = t.http.expectOne('/api/superadmin/options');
     expect(req.request.body).toEqual({ assistant: false });
     req.flush(options(false));
-    expect(t.text()).toContain('WhatsApp button instead');
+    expect(t.text()).toContain('only the WhatsApp button');
     sw().click();
     t.fail('/api/superadmin/options', 500, 'Server is busy');
     expect(t.text()).toContain('Server is busy');

@@ -93,7 +93,7 @@ The "Ask us" button answers questions about oils, prices, delivery and orders in
 - **Answers** are word rules in `frontend/src/app/core/assistant.ts`. Prices and stock come from the live catalogue. It never takes payments, changes prices, cancels orders or gives health advice.
 - **Voice** (`core/voice.service.ts`) uses the customer's own browser: the mic button only shows where the browser can listen, and answers are read aloud only if the device has a voice for the language. Kannada support differs between phones; typing always works. The mic needs HTTPS (or localhost).
 - **Questions it could not answer** are listed in the dashboard's Assistant tab, most asked first, with phone numbers and emails hidden. They are deleted 30 days after they were last asked.
-- **On/off**: the super admin's switch is in the same tab (on by default). When it is off, the WhatsApp button is shown instead.
+- **On/off**: the super admin's switch is in the same tab (on by default). The WhatsApp button always stays.
 
 To teach it something new, add the words and an answer (EN and KN) in `assistant.ts` and a line in `assistant.spec.ts`.
 

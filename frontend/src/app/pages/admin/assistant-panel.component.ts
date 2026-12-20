@@ -16,7 +16,7 @@ import { MissedQuestion } from '../../core/models';
       <section class="card sw" [class.on]="on()">
         <span class="ic" aria-hidden="true">💬</span>
         <div><b id="asw">Chat and voice assistant</b>
-          <p>{{ on() ? 'Customers see "Ask us" on the shop. It is free to run.' : 'Customers see the WhatsApp button instead.' }}</p></div>
+          <p>{{ on() ? 'Customers see "Ask us" above the WhatsApp button. It is free to run.' : 'Customers see only the WhatsApp button.' }}</p></div>
         <button type="button" role="switch" [attr.aria-checked]="on()" aria-labelledby="asw" [disabled]="saving()" (click)="flip()"><i></i></button>
       </section>
     }
