@@ -4,7 +4,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Observable, shareReplay, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
-  AdminReview, CheckoutResponse, Enquiry, Gateway, Order, OrderStatus, Product, ProductRating, ProductReviews, Reviewable, ReviewStatus,
+  AdminReview, CheckoutResponse, Enquiry, Gateway, MissedQuestion, Order, OrderStatus, Product, ProductRating, ProductReviews, Reviewable, ReviewStatus,
   ShopOptions, ShopSettings, StaffUser,
 } from './models';
 
@@ -73,9 +73,14 @@ export class ApiService {
     return this.http.delete<AdminReview>(`${this.base}/admin/reviews/${id}/photos/${photoId}`);
   }
   shopOptions() { return this.http.get<ShopOptions>(`${this.base}/superadmin/options`); }
-  changeShopOptions(body: Partial<Pick<ShopOptions, 'reviewPhotos' | 'reviewWhatsapp' | 'reviewSms'>>) {
+  changeShopOptions(body: Partial<Pick<ShopOptions, 'reviewPhotos' | 'reviewWhatsapp' | 'reviewSms' | 'assistant'>>) {
     return this.http.patch<ShopOptions>(`${this.base}/superadmin/options`, body);
   }
+
+  // ---- shop assistant ----
+  missedQuestion(text: string) { return this.http.post<void>(`${this.base}/assistant/missed`, { text }); }
+  missedQuestions() { return this.http.get<MissedQuestion[]>(`${this.base}/admin/assistant/missed`); }
+  deleteMissedQuestion(text: string) { return this.http.delete<void>(`${this.base}/admin/assistant/missed`, { params: { text } }); }
 
   // ---- admin ----
   login(username: string, password: string) {

@@ -6,7 +6,7 @@
  */
 import { SHOP } from './models';
 
-export const LAST_UPDATED = '18 December 2026';
+export const LAST_UPDATED = '20 December 2026';
 
 export interface PolicySection { h: string; p: string[]; }
 export interface Policy { slug: string; title: string; intro: string; sections: PolicySection[]; }
@@ -106,6 +106,7 @@ export const POLICIES: Policy[] = [
         p: [
           'When you place an order: your name, mobile number, email address (optional), delivery address, pincode, delivery notes and the items you ordered.',
           'When you send an enquiry: your name, mobile number and message.',
+          'When you use the "Ask us" assistant: it answers on your own device. If it cannot answer, we keep the question for up to 30 days to improve it, with phone numbers and email addresses hidden. If you use the mic, your browser or phone (for example Google or Apple) turns your voice into text under its own privacy policy. We do not receive or keep recordings.',
           'When you review an oil: your rating, message and any photos you add. The shop shows them with your first name and town only, after we have checked them. Ask us any time to take your review down.',
           'We do not collect or store your card number, UPI PIN, bank login or other payment credentials. Payments are processed by PhonePe and Razorpay, both RBI-authorised, PCI-DSS compliant payment gateways. We only receive a payment reference number, the payment method type (for example "UPI") and the payment status.',
         ],
@@ -221,7 +222,7 @@ export const POLICIES: Policy[] = [
 // structure. Keep it in step whenever the English text changes.
 // ---------------------------------------------------------------------------
 
-export const LAST_UPDATED_KN = '18 ಡಿಸೆಂಬರ್ 2026';
+export const LAST_UPDATED_KN = '20 ಡಿಸೆಂಬರ್ 2026';
 
 /** Shown at the top of every Kannada policy page. */
 export const KN_POLICY_NOTE = 'ಈ ಪುಟದ ಕನ್ನಡ ಅನುವಾದ ನಿಮ್ಮ ಅನುಕೂಲಕ್ಕಾಗಿ. ಯಾವುದೇ ವ್ಯತ್ಯಾಸವಿದ್ದಲ್ಲಿ ಇಂಗ್ಲಿಷ್ ಆವೃತ್ತಿಯೇ ಅಂತಿಮ.';
@@ -322,6 +323,7 @@ export const POLICIES_KN: Policy[] = [
         p: [
           'ನೀವು ಆರ್ಡರ್ ಮಾಡಿದಾಗ: ನಿಮ್ಮ ಹೆಸರು, ಮೊಬೈಲ್ ಸಂಖ್ಯೆ, ಇಮೇಲ್ ವಿಳಾಸ (ಐಚ್ಛಿಕ), ಡೆಲಿವರಿ ವಿಳಾಸ, ಪಿನ್‌ಕೋಡ್, ಡೆಲಿವರಿ ಟಿಪ್ಪಣಿಗಳು ಮತ್ತು ನೀವು ಆರ್ಡರ್ ಮಾಡಿದ ವಸ್ತುಗಳು.',
           'ನೀವು ವಿಚಾರಣೆ ಕಳುಹಿಸಿದಾಗ: ನಿಮ್ಮ ಹೆಸರು, ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಮತ್ತು ಸಂದೇಶ.',
+          'ನೀವು "ಕೇಳಿ" ಸಹಾಯಕವನ್ನು ಬಳಸಿದಾಗ: ಅದು ನಿಮ್ಮ ಸಾಧನದಲ್ಲೇ ಉತ್ತರಿಸುತ್ತದೆ. ಉತ್ತರ ಗೊತ್ತಿಲ್ಲದಿದ್ದರೆ, ಅದನ್ನು ಸುಧಾರಿಸಲು ಆ ಪ್ರಶ್ನೆಯನ್ನು ಫೋನ್ ಸಂಖ್ಯೆ ಮತ್ತು ಇಮೇಲ್ ಮರೆಮಾಡಿ 30 ದಿನಗಳವರೆಗೆ ಇಡುತ್ತೇವೆ. ನೀವು ಮೈಕ್ ಬಳಸಿದರೆ, ನಿಮ್ಮ ಬ್ರೌಸರ್ ಅಥವಾ ಫೋನ್ (ಉದಾಹರಣೆಗೆ Google ಅಥವಾ Apple) ತನ್ನ ಗೌಪ್ಯತಾ ನೀತಿಯಂತೆ ಧ್ವನಿಯನ್ನು ಬರಹವಾಗಿ ಬದಲಿಸುತ್ತದೆ. ಧ್ವನಿ ನಮಗೆ ಬರುವುದಿಲ್ಲ, ನಾವು ಅದನ್ನು ಉಳಿಸುವುದೂ ಇಲ್ಲ.',
           'ನೀವು ಎಣ್ಣೆಯ ವಿಮರ್ಶೆ ಬರೆದಾಗ: ನಿಮ್ಮ ರೇಟಿಂಗ್, ಸಂದೇಶ ಮತ್ತು ನೀವು ಸೇರಿಸಿದ ಫೋಟೋಗಳು. ನಾವು ಪರಿಶೀಲಿಸಿದ ನಂತರ, ಅವು ನಿಮ್ಮ ಮೊದಲ ಹೆಸರು ಮತ್ತು ಊರಿನೊಂದಿಗೆ ಮಾತ್ರ ಅಂಗಡಿಯಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ. ನಿಮ್ಮ ವಿಮರ್ಶೆಯನ್ನು ತೆಗೆಯಲು ಯಾವಾಗ ಬೇಕಾದರೂ ಕೇಳಬಹುದು.',
           'ನಿಮ್ಮ ಕಾರ್ಡ್ ಸಂಖ್ಯೆ, UPI PIN, ಬ್ಯಾಂಕ್ ಲಾಗಿನ್ ಅಥವಾ ಇತರ ಪಾವತಿ ವಿವರಗಳನ್ನು ನಾವು ಸಂಗ್ರಹಿಸುವುದಿಲ್ಲ ಅಥವಾ ಉಳಿಸಿಕೊಳ್ಳುವುದಿಲ್ಲ. ಪಾವತಿಗಳನ್ನು PhonePe ಮತ್ತು Razorpay ನಿರ್ವಹಿಸುತ್ತವೆ; ಎರಡೂ RBI ಅಧಿಕೃತ, PCI-DSS ಅನುಸರಣೆಯ ಪಾವತಿ ಗೇಟ್‌ವೇಗಳು. ನಮಗೆ ಪಾವತಿ ರೆಫರೆನ್ಸ್ ಸಂಖ್ಯೆ, ಪಾವತಿ ವಿಧಾನದ ಪ್ರಕಾರ (ಉದಾಹರಣೆಗೆ "UPI") ಮತ್ತು ಪಾವತಿಯ ಸ್ಥಿತಿ ಮಾತ್ರ ಸಿಗುತ್ತದೆ.',
         ],

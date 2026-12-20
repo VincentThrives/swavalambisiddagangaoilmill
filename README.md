@@ -51,11 +51,11 @@ cd frontend; npm install; npm start
 Open http://localhost:4220. The dev server proxies `/api` to `localhost:8095`.
 
 ## Tests
-Backend (111 tests): what is sent to PhonePe and Razorpay and what happens when they fail (against stand-ins), reviews, review photos and review messages (against a stand-in, nothing real is sent), order totals, payment rules (wrong amount, forged signature, webhooks, paying again), logins and lockout, super admin and admin team, customer accounts and addresses, enquiries, dashboard, product photos, and the production password guard. They need the local MongoDB running; each run uses its own throwaway database (`oilmill_test_…`) and deletes it afterwards, so your data is untouched.
+Backend (116 tests): what is sent to PhonePe and Razorpay and what happens when they fail (against stand-ins), reviews, review photos and review messages (against a stand-in, nothing real is sent), order totals, payment rules (wrong amount, forged signature, webhooks, paying again), logins and lockout, super admin and admin team, customer accounts and addresses, enquiries, dashboard, product photos, and the production password guard. They need the local MongoDB running; each run uses its own throwaway database (`oilmill_test_…`) and deletes it afterwards, so your data is untouched.
 ```powershell
 cd backend; .\mvnw.cmd test
 ```
-Frontend (194 tests, headless Chrome): every page and service, including checkout and retrying a payment, the PhonePe return page, Razorpay, login, My account, tracking, product pages, cart, reviews, admin dashboard and team, policies, both languages, and checks that no page links to `/superadmin`.
+Frontend (308 tests, headless Chrome): the shop assistant's answers in both languages, its window and voice, every page and service, including checkout and retrying a payment, the PhonePe return page, Razorpay, login, My account, tracking, product pages, cart, reviews, admin dashboard and team, policies, both languages, and checks that no page links to `/superadmin`.
 ```powershell
 cd frontend; npm run test:ci
 ```
@@ -85,6 +85,17 @@ The WhatsApp and SMS switches stay locked until these are set on the API service
 Submit this text for approval. The values are always: first name, then order number. Use your live shop address in the link.
 - WhatsApp: `Namaste {{1}}, thank you for buying from Swavalambi Siddaganga Oil Mill. How was your oil? Please rate order {{2}} at https://<shop-address>/track`
 - SMS: `Namaste ##VAR1##, thank you for buying from Swavalambi Siddaganga Oil Mill. Please rate order ##VAR2## at https://<shop-address>/track`
+
+## Shop assistant (chat and voice)
+
+The "Ask us" button answers questions about oils, prices, delivery and orders in English and Kannada, typed or spoken. It can add an oil to the cart, track an order (order number and mobile number both needed) and take a bulk enquiry. It costs nothing to run and needs no keys: there is no AI service behind it.
+
+- **Answers** are word rules in `frontend/src/app/core/assistant.ts`. Prices and stock come from the live catalogue. It never takes payments, changes prices, cancels orders or gives health advice.
+- **Voice** (`core/voice.service.ts`) uses the customer's own browser: the mic button only shows where the browser can listen, and answers are read aloud only if the device has a voice for the language. Kannada support differs between phones; typing always works. The mic needs HTTPS (or localhost).
+- **Questions it could not answer** are listed in the dashboard's Assistant tab, most asked first, with phone numbers and emails hidden. They are deleted 30 days after they were last asked.
+- **On/off**: the super admin's switch is in the same tab (on by default). When it is off, the WhatsApp button is shown instead.
+
+To teach it something new, add the words and an answer (EN and KN) in `assistant.ts` and a line in `assistant.spec.ts`.
 
 ## Online payments (PhonePe, recommended)
 

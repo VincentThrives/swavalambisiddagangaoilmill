@@ -1,6 +1,7 @@
 import { CdnPipe } from '../../core/cdn.pipe';
 import { OilArtPipe } from '../../core/oil-art';
 import { statusMessageLink } from './status-message';
+import { AssistantPanelComponent } from './assistant-panel.component';
 import { ReviewsPanelComponent } from './reviews-panel.component';
 import { TeamPanelComponent } from './team-panel.component';
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
@@ -12,7 +13,7 @@ import { AuthService } from '../../core/auth.service';
 import { InrPipe } from '../../core/inr.pipe';
 import { Enquiry, Order, OrderStatus, Product, SHOP, STATUS_STEPS, payMethodLabel } from '../../core/models';
 
-type Tab = 'orders' | 'products' | 'reviews' | 'enquiries' | 'team';
+type Tab = 'orders' | 'products' | 'reviews' | 'enquiries' | 'assistant' | 'team';
 
 interface Stats {
   totalOrders: number; todayOrders: number; pendingOrders: number; revenue: number;
@@ -22,7 +23,7 @@ interface Stats {
 @Component({
   selector: 'app-admin',
   standalone: true,
-  imports: [CdnPipe, OilArtPipe, FormsModule, RouterLink, DatePipe, KeyValuePipe, InrPipe, ReviewsPanelComponent, TeamPanelComponent],
+  imports: [CdnPipe, OilArtPipe, FormsModule, RouterLink, DatePipe, KeyValuePipe, InrPipe, AssistantPanelComponent, ReviewsPanelComponent, TeamPanelComponent],
   template: `
     <div class="shell">
       <header class="top">
@@ -32,6 +33,7 @@ interface Stats {
           <button [class.on]="tab() === 'products'" (click)="tab.set('products')">Prices &amp; stock</button>
           <button [class.on]="tab() === 'reviews'" (click)="tab.set('reviews')">Reviews @if (stats()?.pendingReviews) {<i>{{ stats()?.pendingReviews }}</i>}</button>
           <button [class.on]="tab() === 'enquiries'" (click)="tab.set('enquiries')">Enquiries @if (stats()?.openEnquiries) {<i>{{ stats()?.openEnquiries }}</i>}</button>
+          <button [class.on]="tab() === 'assistant'" (click)="tab.set('assistant')">Assistant</button>
           @if (auth.isSuper()) {
             <button [class.on]="tab() === 'team'" (click)="tab.set('team')">Team</button>
           }
@@ -44,7 +46,7 @@ interface Stats {
       </header>
 
       <div class="wrap body">
-        @if (tab() !== 'team' && tab() !== 'reviews' && stats(); as s) {
+        @if (tab() !== 'team' && tab() !== 'reviews' && tab() !== 'assistant' && stats(); as s) {
           <div class="kpis">
             <div class="kpi"><small>Today's orders</small><b>{{ s.todayOrders }}</b></div>
             <div class="kpi"><small>To deliver</small><b>{{ s.pendingOrders }}</b></div>
@@ -192,12 +194,13 @@ interface Stats {
             </div>
           }
           @case ('reviews') { <app-reviews-panel (changed)="refresh(false)" /> }
+          @case ('assistant') { <app-assistant-panel /> }
           @case ('team') {
             @if (auth.isSuper()) { <app-team-panel /> }
           }
         }
 
-        @if (tab() !== 'team' && tab() !== 'reviews' && stats()?.revenueByProduct; as rbp) {
+        @if (tab() !== 'team' && tab() !== 'reviews' && tab() !== 'assistant' && stats()?.revenueByProduct; as rbp) {
           <section class="card mix">
             <h3>Sales by oil</h3>
             @for (r of rbp | keyvalue; track r.key) {

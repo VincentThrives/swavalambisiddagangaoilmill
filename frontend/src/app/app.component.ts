@@ -3,7 +3,10 @@ import { Component, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { CartService } from './core/cart.service';
-import { SHOP, waLink } from './core/models';
+import { SHOP, ShopSettings, waLink } from './core/models';
+import { ApiService } from './core/api.service';
+import { AssistantComponent } from './components/assistant.component';
+import { IconComponent } from './components/icon.component';
 import { CartDrawerComponent } from './components/cart-drawer.component';
 import { InrPipe } from './core/inr.pipe';
 import { BrandIconComponent } from './components/brand-icon.component';
@@ -25,7 +28,7 @@ const EN = {
   rights: 'All rights reserved.', sTerms: 'Terms', sPrivacy: 'Privacy', sRefunds: 'Refunds', sShipping: 'Shipping', millLogin: 'Mill login',
   waOrder: 'Hello Siddaganga Oil Mill, I would like to order oil.', waOrderLabel: 'Order on WhatsApp',
   item: 'item', items: 'items', addFor: ['Add ', ' for free delivery'], freeUnlocked: 'Free delivery unlocked 🎉',
-  checkout: 'Checkout', viewCart: 'View cart',
+  checkout: 'Checkout', viewCart: 'View cart', askUs: 'Ask us',
 };
 const KN: typeof EN = {
   ticker: ['100% ಮರದ ಗಾಣದ ಎಣ್ಣೆ', 'ರಾಸಾಯನಿಕವಿಲ್ಲ, ರಿಫೈನ್ ಮಾಡಿಲ್ಲ', '₹2,500 ಮೇಲ್ಪಟ್ಟ ಆರ್ಡರ್‌ಗೆ ಉಚಿತ ಡೆಲಿವರಿ', 'ಸುರಕ್ಷಿತ UPI ಮತ್ತು ಕಾರ್ಡ್ ಪಾವತಿ', 'ಪ್ರತಿದಿನ ಹೊಸ ಬ್ಯಾಚ್'],
@@ -43,13 +46,13 @@ const KN: typeof EN = {
   rights: 'ಎಲ್ಲ ಹಕ್ಕುಗಳನ್ನು ಕಾಯ್ದಿರಿಸಲಾಗಿದೆ.', sTerms: 'ನಿಯಮಗಳು', sPrivacy: 'ಗೌಪ್ಯತೆ', sRefunds: 'ರಿಫಂಡ್', sShipping: 'ಶಿಪ್ಪಿಂಗ್', millLogin: 'ಗಾಣದ ಲಾಗಿನ್',
   waOrder: 'ನಮಸ್ಕಾರ ಸಿದ್ಧಗಂಗಾ ಎಣ್ಣೆ ಗಾಣ, ನಾನು ಎಣ್ಣೆ ಆರ್ಡರ್ ಮಾಡಲು ಬಯಸುತ್ತೇನೆ.', waOrderLabel: 'ವಾಟ್ಸ್‌ಆ್ಯಪ್‌ನಲ್ಲಿ ಆರ್ಡರ್ ಮಾಡಿ',
   item: 'ವಸ್ತು', items: 'ವಸ್ತುಗಳು', addFor: ['ಉಚಿತ ಡೆಲಿವರಿಗೆ ಇನ್ನೂ ', ' ಸೇರಿಸಿ'], freeUnlocked: 'ಉಚಿತ ಡೆಲಿವರಿ ಸಿಕ್ಕಿದೆ 🎉',
-  checkout: 'ಚೆಕ್‌ಔಟ್', viewCart: 'ಕಾರ್ಟ್ ನೋಡಿ',
+  checkout: 'ಚೆಕ್‌ಔಟ್', viewCart: 'ಕಾರ್ಟ್ ನೋಡಿ', askUs: 'ಕೇಳಿ',
 };
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, CartDrawerComponent, InrPipe, BrandIconComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, CartDrawerComponent, InrPipe, BrandIconComponent, AssistantComponent, IconComponent],
   template: `
     @let t = tx();
     @if (!isAdmin()) {
@@ -166,10 +169,16 @@ const KN: typeof EN = {
         </div>
       </footer>
 
-      <!-- Floating WhatsApp -->
+      <!-- Floating assistant; WhatsApp is inside it, and takes its place when the super admin turns it off -->
+      @if (settings()?.assistant !== false) {
+        <button type="button" class="ask-fab" (click)="chat.set(true)" [hidden]="chat()" aria-haspopup="dialog"><app-icon name="chat" [size]="26" /><span>{{ t.askUs }}</span></button>
+        @defer (when chat()) { <app-assistant [open]="chat()" [settings]="settings()" (closed)="chat.set(false)" /> }
+      } @else {
       <a class="wa-fab" [href]="wa(t.waOrder)" target="_blank" rel="noopener" [attr.aria-label]="t.waOrderLabel">
         <svg viewBox="0 0 32 32" width="28" height="28"><path fill="#fff" d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3Zm0 23.7c-2 0-4-.5-5.7-1.6l-.4-.2-3.9 1 1-3.8-.3-.4A10.7 10.7 0 1 1 16 26.7Zm5.9-8c-.3-.2-1.9-1-2.2-1-.3-.2-.5-.2-.7.1l-1 1.3c-.2.2-.4.2-.7.1a8.8 8.8 0 0 1-4.4-3.8c-.3-.6.3-.5 1-1.7.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6 0-.9.4-.3.3-1.2 1.1-1.2 2.8s1.2 3.2 1.4 3.5c.2.2 2.3 3.6 5.7 5 2.1.9 3 1 4 .8.7-.1 1.9-.8 2.2-1.5.3-.8.3-1.4.2-1.5 0-.2-.3-.3-.6-.4Z"/></svg>
       </a>
+
+      }
 
       <!-- Sticky mobile cart bar: one tap to checkout from anywhere -->
       @if (cart.count() > 0 && !onCheckout()) {
@@ -184,7 +193,7 @@ const KN: typeof EN = {
 
       <app-cart-drawer />
 
-      @if (cart.toast()) {
+      @if (cart.toast() && !chat()) {
         <div class="toast" role="status">✓ {{ cart.toast() }} <button (click)="cart.drawerOpen.set(true)">{{ t.viewCart }}</button></div>
       }
     }
@@ -242,6 +251,12 @@ const KN: typeof EN = {
     .wa-fab { position: fixed; right: 20px; bottom: 22px; z-index: 45; width: 58px; height: 58px; border-radius: 50%; background: #25d366; display: grid; place-items: center; box-shadow: 0 12px 28px -8px rgba(37,211,102,.7); animation: pulse 2.6s infinite; }
     @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(37,211,102,.45), 0 12px 28px -8px rgba(37,211,102,.7);} 50% { box-shadow: 0 0 0 12px rgba(37,211,102,0), 0 12px 28px -8px rgba(37,211,102,.7);} }
 
+    .ask-fab { position: fixed; right: 20px; bottom: 22px; z-index: 45; height: 58px; padding: 0 22px 0 18px; border-radius: 999px; border: 2px solid var(--gold-500); background: var(--green-700); color: #fff; display: inline-flex; align-items: center; gap: 9px; font-weight: 700; font-size: 16px; cursor: pointer; box-shadow: 0 14px 30px -10px rgba(16,36,25,.75); transition: transform .15s; }
+    .ask-fab[hidden] { display: none; }
+    .ask-fab:hover { transform: translateY(-2px); }
+    .ask-fab app-icon { color: var(--gold-300); }
+    .ask-fab:focus-visible { outline: 3px solid var(--gold-500); outline-offset: 3px; }
+
     .mbar { display: none; }
     .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 60; background: var(--green-900); color: #fff; padding: 12px 14px 12px 18px; border-radius: 999px; display: flex; align-items: center; gap: 14px; box-shadow: var(--shadow-lg); font-size: 14px; animation: toastIn .3s ease both; white-space: nowrap; }
     @keyframes toastIn { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
@@ -277,6 +292,7 @@ const KN: typeof EN = {
       .mbar .btn { flex: none; white-space: nowrap; padding: 0 16px; }
       .mbar small { display: block; font-size: 12px; color: var(--gold-300); }
       .wa-fab { bottom: 90px; width: 52px; height: 52px; }
+      .ask-fab { right: 14px; bottom: 90px; width: 60px; height: 60px; padding: 0; flex-direction: column; justify-content: center; gap: 1px; font-size: 11px; line-height: 1.1; }
       .toast { bottom: 92px; left: 10px; right: 10px; transform: none; animation: rise .3s ease both; white-space: normal; justify-content: space-between; border-radius: 16px; font-size: 13.5px; }
       .toast button { flex: none; }
       .cols { grid-template-columns: minmax(0, 1fr); gap: 26px; }
@@ -297,8 +313,11 @@ export class AppComponent {
   isAdmin = signal(false);
   onCheckout = signal(false);
   wa = waLink;
+  chat = signal(false);
+  settings = signal<ShopSettings | null>(null);
 
   constructor() {
+    inject(ApiService).settings().subscribe({ next: s => this.settings.set(s), error: () => { /* the usual prices and the assistant stay */ } });
     const router = inject(Router);
     router.events.pipe(filter(e => e instanceof NavigationEnd)).subscribe(e => {
       const url = (e as NavigationEnd).urlAfterRedirects;

@@ -205,7 +205,7 @@ describe('Reviews in the dashboard', () => {
     id: 1, orderNo: 'SSO-1', productId: 1, productName: 'Groundnut Oil', size: '5L', customerName: 'Lakshmi Devi', phone: '9845012345', city: 'Tumakuru',
     rating: 5, comment: 'Lovely', reply: null, photos: [], status: 'PENDING', createdAt: '2026-12-18T10:00:00Z', ...over,
   });
-  const OFF = { reviewPhotos: false, reviewWhatsapp: false, reviewSms: false, whatsappReady: true, smsReady: false };
+  const OFF = { reviewPhotos: false, reviewWhatsapp: false, reviewSms: false, whatsappReady: true, smsReady: false, assistant: true };
 
   function open(isSuper: boolean) {
     const t = page(ReviewsPanelComponent);

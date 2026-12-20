@@ -15,4 +15,6 @@ public class ShopOptions {
     /** Ask for a review by WhatsApp / SMS when an order is marked Delivered. */
     public boolean reviewWhatsapp = false;
     public boolean reviewSms = false;
+    /** The chat and voice assistant on the shop. On unless the owner turns it off; the WhatsApp button shows instead. */
+    public boolean assistant = true;
 }

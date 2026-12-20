@@ -54,6 +54,9 @@ class ApiFlowsTest {
 
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
+    @Autowired org.springframework.data.mongodb.core.MongoTemplate mongo;
+    @Autowired com.vincent.oilmill.repo.MissedQuestionRepository missedRepo;
+    @Autowired com.vincent.oilmill.service.ShopOptionsService shopOptions;
 
     // ---------- helpers ----------
 
@@ -64,7 +67,7 @@ class ApiFlowsTest {
     }
 
     private JsonNode read(ResultActions r) throws Exception {
-        return json.readTree(r.andReturn().getResponse().getContentAsString());
+        return json.readTree(r.andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8));
     }
 
     private String superToken() throws Exception {
@@ -348,6 +351,70 @@ class ApiFlowsTest {
                 pool.shutdown();
                 assertThat(codes).containsExactlyInAnyOrder(201, 409, 409, 409);
             }
+        }
+    }
+
+    @Nested
+    @DisplayName("Shop assistant")
+    class Assistant {
+        private void ask(String text) throws Exception {
+            call(post("/api/assistant/missed"), null, Map.of("text", text)).andExpect(status().isNoContent());
+        }
+
+        private java.util.Map<String, Integer> kept(String token) throws Exception {
+            java.util.Map<String, Integer> m = new java.util.LinkedHashMap<>();
+            read(call(get("/api/admin/assistant/missed"), token, null).andExpect(status().isOk())).forEach(q -> m.put(q.get("text").asText(), q.get("times").asInt()));
+            return m;
+        }
+
+        @Test
+        void questionsItCouldNotAnswerAreCountedWithoutNumbersOrEmails() throws Exception {
+            String t = superToken();
+            ask("Do you sell  Ghee?");
+            ask("do you sell ghee?");
+            ask("call me on 98450 12345 or a.b@example.com about ghee");
+            ask("ನನ್ನ ನಂಬರ್ ೯೮೪೫೦೧೨೩೪೫ ತುಪ್ಪ ಇದೆಯಾ");
+            assertThat(kept(t)).containsEntry("do you sell ghee?", 2)
+                    .containsEntry("call me on ••• or ••• about ghee", 1)
+                    .containsEntry("ನನ್ನ ನಂಬರ್ ••• ತುಪ್ಪ ಇದೆಯಾ", 1);
+            call(delete("/api/admin/assistant/missed").param("text", "do you sell ghee?"), t, null).andExpect(status().isNoContent());
+            assertThat(kept(t)).doesNotContainKey("do you sell ghee?");
+            call(post("/api/assistant/missed"), null, Map.of("text", " ")).andExpect(status().isBadRequest());
+            call(post("/api/assistant/missed"), null, Map.of("text", "x".repeat(501))).andExpect(status().isBadRequest());
+        }
+
+        @Test
+        void onlyStaffCanReadThem() throws Exception {
+            call(get("/api/admin/assistant/missed"), null, null).andExpect(status().isUnauthorized());
+            call(delete("/api/admin/assistant/missed").param("text", "x"), null, null).andExpect(status().isUnauthorized());
+        }
+
+        @Test
+        void theSuperAdminCanTurnItOff() throws Exception {
+            String t = superToken();
+            call(get("/api/settings"), null, null).andExpect(jsonPath("$.assistant").value(true));
+            call(patch("/api/superadmin/options"), t, Map.of("assistant", false)).andExpect(jsonPath("$.assistant").value(false));
+            try {
+                call(get("/api/settings"), null, null).andExpect(jsonPath("$.assistant").value(false));
+                ask("is anybody there");
+                assertThat(kept(t)).doesNotContainKey("is anybody there");
+            } finally {
+                call(patch("/api/superadmin/options"), t, Map.of("assistant", true)).andExpect(jsonPath("$.assistant").value(true));
+            }
+        }
+
+        @Test
+        void theyAreDeletedAfter30Days() {
+            var index = mongo.indexOps(com.vincent.oilmill.model.MissedQuestion.class).getIndexInfo().stream()
+                    .filter(i -> i.getExpireAfter().isPresent()).findFirst().orElseThrow();
+            assertThat(index.getExpireAfter()).contains(java.time.Duration.ofDays(30));
+        }
+
+        @Test
+        void aFloodOfQuestionsIsNotStored() throws Exception {
+            var one = new com.vincent.oilmill.service.MissedQuestions(missedRepo, mongo, shopOptions);
+            for (int i = 0; i < 310; i++) one.add("flood again");
+            assertThat(kept(superToken())).containsEntry("flood again", 300);
         }
     }
 

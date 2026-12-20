@@ -77,6 +77,7 @@ public class PublicController {
                 "onlinePayments", !orderService.gateways().isEmpty(),
                 "gateways", orderService.gateways(),
                 "reviewPhotos", options.get().reviewPhotos,
+                "assistant", options.get().assistant,
                 "whatsapp", whatsapp,
                 "phone", phone);
     }

@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { NavigationEnd, Router, provideRouter } from '@angular/router';
 import { CartService } from './core/cart.service';
 import { AppComponent } from './app.component';
@@ -55,6 +55,29 @@ describe('AppComponent (site header and footer)', () => {
     expect(fixture.componentInstance.onCheckout()).toBeTrue();
     go('/oil/groundnut-oil');
     expect(fixture.componentInstance.onCheckout()).toBeFalse();
+  });
+
+  it('offers the assistant, or WhatsApp when the super admin turned it off', () => {
+    const http = TestBed.inject(HttpTestingController);
+    expect(el.querySelector('.ask-fab')!.textContent).toContain('Ask us');
+    expect(el.querySelector('.wa-fab')).toBeNull();
+    http.expectOne('/api/settings').flush({ assistant: false });
+    fixture.detectChanges();
+    expect(el.querySelector('.ask-fab')).toBeNull();
+    expect(el.querySelector('.wa-fab')).not.toBeNull();
+  });
+
+  it('opens and closes the assistant', async () => {
+    el.querySelector<HTMLButtonElement>('.ask-fab')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    for (let i = 0; i < 50 && !el.querySelector('app-assistant .box'); i++) { await new Promise(r => setTimeout(r, 20)); fixture.detectChanges(); }
+    expect(el.querySelector('app-assistant .box')).not.toBeNull();
+    expect(el.querySelector<HTMLElement>('.ask-fab')!.hidden).toBeTrue();
+    el.querySelector<HTMLButtonElement>('app-assistant [aria-label=Close]')!.click();
+    fixture.detectChanges();
+    expect(el.querySelector('app-assistant .box')).toBeNull();
+    expect(el.querySelector<HTMLElement>('.ask-fab')!.hidden).toBeFalse();
   });
 
   it('footer switch works too', () => {

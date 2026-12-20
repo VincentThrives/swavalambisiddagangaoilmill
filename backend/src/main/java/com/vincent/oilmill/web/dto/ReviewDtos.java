@@ -35,8 +35,8 @@ public class ReviewDtos {
     public record Moderation(Review.Status status, @Size(max = 600, message = "Please keep the reply under 600 letters") String reply) {}
 
     /** The super admin's switches, and whether each message channel has its account details. */
-    public record Options(boolean reviewPhotos, boolean reviewWhatsapp, boolean reviewSms, boolean whatsappReady, boolean smsReady) {}
+    public record Options(boolean reviewPhotos, boolean reviewWhatsapp, boolean reviewSms, boolean whatsappReady, boolean smsReady, boolean assistant) {}
 
     /** Only the switches that are sent are changed. */
-    public record OptionsChange(Boolean reviewPhotos, Boolean reviewWhatsapp, Boolean reviewSms) {}
+    public record OptionsChange(Boolean reviewPhotos, Boolean reviewWhatsapp, Boolean reviewSms, Boolean assistant) {}
 }

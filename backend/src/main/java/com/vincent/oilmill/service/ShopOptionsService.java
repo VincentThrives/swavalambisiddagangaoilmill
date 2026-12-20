@@ -8,7 +8,7 @@ import com.vincent.oilmill.web.dto.ReviewDtos.OptionsChange;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
-/** The super admin's switches. Everything starts off. */
+/** The super admin's switches. The review switches start off, the assistant starts on. */
 @Service
 public class ShopOptionsService {
     private final ShopOptionsRepository repo;
@@ -25,7 +25,7 @@ public class ShopOptionsService {
 
     public Options view() {
         ShopOptions o = get();
-        return new Options(o.reviewPhotos, o.reviewWhatsapp, o.reviewSms, messenger.whatsappReady(), messenger.smsReady());
+        return new Options(o.reviewPhotos, o.reviewWhatsapp, o.reviewSms, messenger.whatsappReady(), messenger.smsReady(), o.assistant);
     }
 
     /** Changes only the switches that are sent. A channel cannot be turned on before its account details are set up. */
@@ -36,6 +36,7 @@ public class ShopOptionsService {
         if (c.reviewPhotos() != null) o.reviewPhotos = c.reviewPhotos();
         if (c.reviewWhatsapp() != null) o.reviewWhatsapp = c.reviewWhatsapp();
         if (c.reviewSms() != null) o.reviewSms = c.reviewSms();
+        if (c.assistant() != null) o.assistant = c.assistant();
         repo.save(o);
         return view();
     }

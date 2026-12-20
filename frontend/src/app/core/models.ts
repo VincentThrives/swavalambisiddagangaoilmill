@@ -121,6 +121,8 @@ export interface ShopSettings {
   gateways: Gateway[];
   /** Customers may add photos to reviews (the super admin's switch). */
   reviewPhotos: boolean;
+  /** The chat and voice assistant shows on the shop (the super admin's switch). */
+  assistant: boolean;
 }
 
 export type ReviewStatus = 'PENDING' | 'APPROVED' | 'HIDDEN';
@@ -146,7 +148,10 @@ export interface AdminReview {
   id: number; orderNo: string; productId: number; productName: string; size: string; customerName: string; phone: string; city: string | null;
   rating: number; comment: string | null; reply: string | null; photos: string[]; status: ReviewStatus; createdAt: string;
 }
-export interface ShopOptions { reviewPhotos: boolean; reviewWhatsapp: boolean; reviewSms: boolean; whatsappReady: boolean; smsReady: boolean; }
+export interface ShopOptions { reviewPhotos: boolean; reviewWhatsapp: boolean; reviewSms: boolean; whatsappReady: boolean; smsReady: boolean; assistant: boolean; }
+
+/** A question the shop assistant could not answer. */
+export interface MissedQuestion { text: string; times: number; lastAsked: string; }
 
 export interface Enquiry {
   id: number;

@@ -7,7 +7,7 @@ import { CheckoutResponse, Gateway, Order, Product, Variant } from '../app/core/
 
 /** Storage keys the app uses; tests wipe them so each spec starts clean. */
 export function clearStorage() {
-  ['sso-lang', 'sso-cart-v1', 'sso-user-token', 'sso-user', 'sso-customer-v1'].forEach(k => localStorage.removeItem(k));
+  ['sso-lang', 'sso-cart-v1', 'sso-user-token', 'sso-user', 'sso-customer-v1', 'sso-voice-off'].forEach(k => localStorage.removeItem(k));
   ['sso-admin-session', 'sso-last-order', 'sso-checkout-pending', 'sso-phonepe-pending'].forEach(k => sessionStorage.removeItem(k));
   document.documentElement.lang = 'en';
 }
