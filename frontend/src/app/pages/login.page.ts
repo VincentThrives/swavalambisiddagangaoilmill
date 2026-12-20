@@ -156,6 +156,6 @@ export class LoginPage {
   /** Only go to pages on this site after login. */
   private go() {
     const n = this.next();
-    this.router.navigateByUrl(n && n.startsWith('/') && !n.startsWith('//') ? n : '/account');
+    this.router.navigateByUrl(n && n.startsWith('/') && !n.startsWith('//') ? n : '/account', { replaceUrl: true }); // back skips the login page
   }
 }

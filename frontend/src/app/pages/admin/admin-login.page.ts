@@ -55,7 +55,7 @@ export class AdminLoginPage implements OnInit, OnDestroy {
   ngOnInit() {
     // Keep staff pages out of search engines.
     this.meta.updateTag({ name: 'robots', content: 'noindex, nofollow' });
-    if (this.superMode() && this.auth.isSuper()) this.router.navigate(['/superadmin/dashboard']);
+    if (this.superMode() && this.auth.isSuper()) this.router.navigate(['/superadmin/dashboard'], { replaceUrl: true });
   }
 
   ngOnDestroy() {
@@ -69,7 +69,7 @@ export class AdminLoginPage implements OnInit, OnDestroy {
     req.subscribe({
       next: s => {
         this.auth.set(s);
-        this.router.navigate([s.role === 'SUPER_ADMIN' ? '/superadmin/dashboard' : '/admin']);
+        this.router.navigate([s.role === 'SUPER_ADMIN' ? '/superadmin/dashboard' : '/admin'], { replaceUrl: true }); // back skips the login page
       },
       error: e => { this.error.set(errorMessage(e)); this.busy.set(false); },
     });

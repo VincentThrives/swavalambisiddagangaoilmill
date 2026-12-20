@@ -13,7 +13,7 @@ describe('LoginPage', () => {
     expect(req.request.body).toEqual({ phone: '9845012345', password: 'secret12' });
     req.flush({ token: 'T', customer: CUSTOMER });
     expect(localStorage.getItem('sso-user-token')).toBe('T');
-    expect(t.navigateByUrl).toHaveBeenCalledOnceWith('/checkout');
+    expect(t.navigateByUrl).toHaveBeenCalledOnceWith('/checkout', { replaceUrl: true });
   });
 
   for (const next of ['https://evil.test', '//evil.test', '']) {
@@ -22,7 +22,7 @@ describe('LoginPage', () => {
       Object.assign(t.page, { phone: '9845012345', password: 'secret12' });
       t.page.submit();
       t.http.expectOne('/api/auth/login').flush({ token: 'T', customer: CUSTOMER });
-      expect(t.navigateByUrl).toHaveBeenCalledOnceWith('/account');
+      expect(t.navigateByUrl).toHaveBeenCalledOnceWith('/account', { replaceUrl: true });
     });
   }
 
@@ -56,6 +56,6 @@ describe('LoginPage', () => {
     logInCustomer();
     const t = page(LoginPage);
     await t.settle();
-    expect(t.navigateByUrl).toHaveBeenCalledWith('/account');
+    expect(t.navigateByUrl).toHaveBeenCalledWith('/account', { replaceUrl: true });
   });
 });

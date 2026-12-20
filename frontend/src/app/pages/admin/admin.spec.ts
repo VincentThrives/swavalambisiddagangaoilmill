@@ -148,6 +148,16 @@ describe('AdminPage', () => {
     expect(csv).not.toMatch(/(^|,)"[=+\-@]/m);
   });
 
+  it('the address can open a tab, but Team only for the super admin', () => {
+    const a = open();
+    a.fixture.componentRef.setInput('tab', 'reviews');
+    a.fixture.detectChanges();
+    expect(a.page.tab()).toBe('reviews');
+    a.fixture.componentRef.setInput('tab', 'team');
+    a.fixture.detectChanges();
+    expect(a.page.tab()).toBe('orders');
+  });
+
   it('only the super admin sees the Team tab; logging out goes to the right login', () => {
     const a = open();
     expect(a.text()).not.toContain('Team');
@@ -172,7 +182,7 @@ describe('AdminLoginPage', () => {
     expect(t.page.busy()).toBeFalse();
     t.page.login();
     t.http.expectOne('/api/admin/login').flush({ token: 't', username: 'ravi', name: 'Ravi', role: 'ADMIN' });
-    expect(t.navigate).toHaveBeenCalledWith(['/admin']);
+    expect(t.navigate).toHaveBeenCalledWith(['/admin'], { replaceUrl: true });
 
     TestBed.resetTestingModule();
     sessionStorage.clear();
@@ -180,7 +190,7 @@ describe('AdminLoginPage', () => {
     s.page.login();
     s.http.expectOne('/api/superadmin/login').flush({ token: 's', username: 'o', name: 'Owner', role: 'SUPER_ADMIN' });
     expect(TestBed.inject(AuthService).isSuper()).toBeTrue();
-    expect(s.navigate).toHaveBeenCalledWith(['/superadmin/dashboard']);
+    expect(s.navigate).toHaveBeenCalledWith(['/superadmin/dashboard'], { replaceUrl: true });
   });
 });
 

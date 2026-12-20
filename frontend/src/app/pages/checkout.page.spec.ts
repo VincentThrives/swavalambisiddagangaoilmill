@@ -27,6 +27,22 @@ describe('CheckoutPage', () => {
     expect(t.el.querySelector('form')).toBeNull();
   });
 
+  it('going back to a checkout that was paid shows the shop', async () => {
+    const t = open();
+    const show = async (persisted: boolean) => { window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted })); await new Promise(r => setTimeout(r, 5)); };
+    t.page.busy.set(true);
+    await show(false);
+    expect(t.page.busy()).toBeTrue();
+    await show(true); // came back from PhonePe without paying: the cart is kept and Pay works again
+    expect(t.page.busy()).toBeFalse();
+    expect(t.cart.count()).toBe(1);
+    expect(t.navigateByUrl).not.toHaveBeenCalled();
+    localStorage.setItem('sso-cart-v1', '[]'); // paid, so the payment page emptied it
+    sessionStorage.setItem('sso-last-order', JSON.stringify(order()));
+    await show(true);
+    expect(t.navigateByUrl).toHaveBeenCalledOnceWith('/', { replaceUrl: true });
+  });
+
   it('starts with empty fields and forgets details saved by older versions', () => {
     localStorage.setItem('sso-customer-v1', JSON.stringify({ name: 'Old', address: 'Old street', phone: '9845012345' }));
     const t = open();
@@ -77,7 +93,7 @@ describe('CheckoutPage', () => {
     await t.settle();
     expect(t.pay.calls.mostRecent().args[1]).toBe('google_pay');
     expect(t.cart.count()).toBe(0);
-    expect(t.navigate).toHaveBeenCalledWith(['/order', 'SSO-1']);
+    expect(t.navigate).toHaveBeenCalledWith(['/order', 'SSO-1'], { replaceUrl: true });
   });
 
   /** First try: order saved, payment window closed. */
@@ -101,7 +117,7 @@ describe('CheckoutPage', () => {
     t.http.expectNone('/api/orders');
     t.http.expectOne('/api/orders/SSO-1/pay').flush(checkoutFor(unpaid()));
     await t.settle();
-    expect(t.navigate).toHaveBeenCalledWith(['/order', 'SSO-1']);
+    expect(t.navigate).toHaveBeenCalledWith(['/order', 'SSO-1'], { replaceUrl: true });
   });
 
   it('makes a new order when the cart changed after the first try', async () => {
@@ -123,7 +139,7 @@ describe('CheckoutPage', () => {
     await t.settle();
     expect(t.pay).not.toHaveBeenCalled();
     expect(t.cart.count()).toBe(0);
-    expect(t.navigate).toHaveBeenCalledWith(['/order', 'SSO-1']);
+    expect(t.navigate).toHaveBeenCalledWith(['/order', 'SSO-1'], { replaceUrl: true });
   });
 
   it('makes a new order when the mill cancelled the unpaid one', async () => {
@@ -136,7 +152,7 @@ describe('CheckoutPage', () => {
     await t.settle();
     t.http.expectOne('/api/orders').flush(checkoutFor(unpaid({ orderNo: 'SSO-2' })));
     await t.settle();
-    expect(t.navigate).toHaveBeenCalledWith(['/order', 'SSO-2']);
+    expect(t.navigate).toHaveBeenCalledWith(['/order', 'SSO-2'], { replaceUrl: true });
   });
 
   it('shows the server message when a size has just sold out', async () => {

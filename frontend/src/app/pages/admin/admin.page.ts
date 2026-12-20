@@ -4,16 +4,18 @@ import { statusMessageLink } from './status-message';
 import { AssistantPanelComponent } from './assistant-panel.component';
 import { ReviewsPanelComponent } from './reviews-panel.component';
 import { TeamPanelComponent } from './team-panel.component';
-import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal, effect, input } from '@angular/core';
 import { DatePipe, KeyValuePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiService, errorMessage } from '../../core/api.service';
+import { TAB } from '../../core/back.service';
 import { AuthService } from '../../core/auth.service';
 import { InrPipe } from '../../core/inr.pipe';
 import { Enquiry, Order, OrderStatus, Product, SHOP, STATUS_STEPS, payMethodLabel } from '../../core/models';
 
 type Tab = 'orders' | 'products' | 'reviews' | 'enquiries' | 'assistant' | 'team';
+const TABS: Tab[] = ['orders', 'products', 'reviews', 'enquiries', 'assistant', 'team'];
 
 interface Stats {
   totalOrders: number; todayOrders: number; pendingOrders: number; revenue: number;
@@ -29,13 +31,13 @@ interface Stats {
       <header class="top">
         <div class="brand"><img [src]="shop.logo" alt="" width="36" height="36"><b>Mill dashboard</b></div>
         <nav>
-          <button [class.on]="tab() === 'orders'" (click)="tab.set('orders')">Orders @if (stats()?.pendingOrders) {<i>{{ stats()?.pendingOrders }}</i>}</button>
-          <button [class.on]="tab() === 'products'" (click)="tab.set('products')">Prices &amp; stock</button>
-          <button [class.on]="tab() === 'reviews'" (click)="tab.set('reviews')">Reviews @if (stats()?.pendingReviews) {<i>{{ stats()?.pendingReviews }}</i>}</button>
-          <button [class.on]="tab() === 'enquiries'" (click)="tab.set('enquiries')">Enquiries @if (stats()?.openEnquiries) {<i>{{ stats()?.openEnquiries }}</i>}</button>
-          <button [class.on]="tab() === 'assistant'" (click)="tab.set('assistant')">Assistant</button>
+          <button [class.on]="tab() === 'orders'" (click)="go('orders')">Orders @if (stats()?.pendingOrders) {<i>{{ stats()?.pendingOrders }}</i>}</button>
+          <button [class.on]="tab() === 'products'" (click)="go('products')">Prices &amp; stock</button>
+          <button [class.on]="tab() === 'reviews'" (click)="go('reviews')">Reviews @if (stats()?.pendingReviews) {<i>{{ stats()?.pendingReviews }}</i>}</button>
+          <button [class.on]="tab() === 'enquiries'" (click)="go('enquiries')">Enquiries @if (stats()?.openEnquiries) {<i>{{ stats()?.openEnquiries }}</i>}</button>
+          <button [class.on]="tab() === 'assistant'" (click)="go('assistant')">Assistant</button>
           @if (auth.isSuper()) {
-            <button [class.on]="tab() === 'team'" (click)="tab.set('team')">Team</button>
+            <button [class.on]="tab() === 'team'" (click)="go('team')">Team</button>
           }
         </nav>
         <div class="right">
@@ -320,6 +322,19 @@ export class AdminPage implements OnInit, OnDestroy {
   }
 
   tab = signal<Tab>('orders');
+  /** The tab in the address (?tab=…), so back returns to the tab before. */
+  tabParam = input<string | undefined>(undefined, { alias: 'tab' });
+  private route = inject(ActivatedRoute);
+  private followAddress = effect(() => {
+    const t = this.tabParam() as Tab;
+    this.tab.set(TABS.includes(t) && (t !== 'team' || this.auth.isSuper()) ? t : 'orders');
+  }, { allowSignalWrites: true });
+
+  go(t: Tab) {
+    if (t === this.tab()) return;
+    this.tab.set(t);
+    this.router.navigate([], { relativeTo: this.route, queryParams: { tab: t === 'orders' ? null : t }, queryParamsHandling: 'merge', info: TAB });
+  }
   stats = signal<Stats | null>(null);
   orders = signal<Order[]>([]);
   products = signal<Product[]>([]);

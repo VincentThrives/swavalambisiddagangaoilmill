@@ -5,6 +5,7 @@ import { filter } from 'rxjs';
 import { CartService } from './core/cart.service';
 import { SHOP, ShopSettings, waLink } from './core/models';
 import { ApiService } from './core/api.service';
+import { BackService } from './core/back.service';
 import { AssistantComponent } from './components/assistant.component';
 import { IconComponent } from './components/icon.component';
 import { CartDrawerComponent } from './components/cart-drawer.component';
@@ -316,6 +317,9 @@ export class AppComponent {
 
   constructor() {
     inject(ApiService).settings().subscribe({ next: s => this.settings.set(s), error: () => { /* the usual prices and the assistant stay */ } });
+    const back = inject(BackService);
+    back.layer(this.cart.drawerOpen, () => this.cart.drawerOpen.set(false));
+    back.layer(this.chat, () => this.chat.set(false));
     const router = inject(Router);
     router.events.pipe(filter(e => e instanceof NavigationEnd)).subscribe(e => {
       const url = (e as NavigationEnd).urlAfterRedirects;

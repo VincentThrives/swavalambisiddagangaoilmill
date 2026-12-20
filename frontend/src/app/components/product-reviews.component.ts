@@ -3,6 +3,7 @@ import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { AccountService } from '../core/account.service';
 import { ApiService } from '../core/api.service';
+import { BackService } from '../core/back.service';
 import { I18nService } from '../core/i18n.service';
 import { ProductReviews } from '../core/models';
 import { StarsComponent } from './stars.component';
@@ -78,7 +79,7 @@ const STEP = 6;
           }
         </div>
       </section>
-      <dialog #box (click)="box.close()" [attr.aria-label]="t.photo">
+      <dialog #box (click)="box.close()" (close)="big.set(null)" [attr.aria-label]="t.photo">
         @if (big(); as p) { <img [src]="api.reviewPhotoUrl(p)" [alt]="t.photo"> }
         <button type="button" [attr.aria-label]="t.close">✕</button>
       </dialog>
@@ -152,6 +153,7 @@ export class ProductReviewsComponent {
   private box = viewChild<ElementRef<HTMLDialogElement>>('box');
 
   constructor() {
+    inject(BackService).layer(() => !!this.big(), () => this.box()?.nativeElement.close());
     effect(onCleanup => {
       const slug = this.slug();
       this.data.set(null);

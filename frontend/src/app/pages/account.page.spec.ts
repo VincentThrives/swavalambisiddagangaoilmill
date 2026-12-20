@@ -26,6 +26,22 @@ describe('AccountPage', () => {
     expect(t.page.orders().map(o => t.page.statusKind(o))).toEqual(['open', 'unpaid', 'cancelled']);
   });
 
+  it('each tab is a step for the back button', () => {
+    const t = open();
+    t.click(/Addresses|addresses/);
+    expect(t.page.tab()).toBe('addresses');
+    expect(t.navigate.calls.mostRecent().args[1]!.queryParams).toEqual({ tab: 'addresses' });
+    t.fixture.componentRef.setInput('tab', 'profile');
+    t.fixture.detectChanges();
+    expect(t.page.tab()).toBe('profile');
+    t.fixture.componentRef.setInput('tab', undefined); // back to the first one
+    t.fixture.detectChanges();
+    expect(t.page.tab()).toBe('orders');
+    const n = t.navigate.calls.count();
+    t.page.go('orders');
+    expect(t.navigate.calls.count()).toBe(n);
+  });
+
   it('only unpaid orders have a pay button, and paying updates the list', async () => {
     const t = open([order(), unpaid({ orderNo: 'SSO-2' })]);
     t.page.open.set('SSO-1');

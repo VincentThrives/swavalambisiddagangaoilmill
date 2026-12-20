@@ -1,12 +1,13 @@
 import { CdnPipe } from '../core/cdn.pipe';
 import { OilArtPipe } from '../core/oil-art';
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, effect, input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AccountService, AddressInput, SavedAddress } from '../core/account.service';
 import { ApiService, errorMessage } from '../core/api.service';
+import { TAB } from '../core/back.service';
 import { CartService } from '../core/cart.service';
 import { InrPipe } from '../core/inr.pipe';
 import { Order, Product } from '../core/models';
@@ -15,6 +16,7 @@ import { OrderViewComponent } from '../components/order-view.component';
 import { I18nService } from '../core/i18n.service';
 
 type Tab = 'orders' | 'addresses' | 'profile';
+const TABS: Tab[] = ['orders', 'addresses', 'profile'];
 
 const EMPTY_ADDRESS: AddressInput = { label: 'Home', name: '', phone: '', address: '', city: '', pincode: '', isDefault: false };
 
@@ -86,9 +88,9 @@ const KN: typeof EN = {
       </header>
 
       <nav class="tabs" role="tablist">
-        <button role="tab" [class.on]="tab() === 'orders'" (click)="tab.set('orders')">📦 {{ t.tabOrders }} @if (orders().length) { <b>{{ orders().length }}</b> }</button>
-        <button role="tab" [class.on]="tab() === 'addresses'" (click)="tab.set('addresses')">📍 {{ t.tabAddresses }}</button>
-        <button role="tab" [class.on]="tab() === 'profile'" (click)="tab.set('profile')">👤 {{ t.tabProfile }}</button>
+        <button role="tab" [class.on]="tab() === 'orders'" (click)="go('orders')">📦 {{ t.tabOrders }} @if (orders().length) { <b>{{ orders().length }}</b> }</button>
+        <button role="tab" [class.on]="tab() === 'addresses'" (click)="go('addresses')">📍 {{ t.tabAddresses }}</button>
+        <button role="tab" [class.on]="tab() === 'profile'" (click)="go('profile')">👤 {{ t.tabProfile }}</button>
       </nav>
 
       @if (msg()) { <div class="alert" [class.alert-ok]="msg()!.ok" [class.alert-err]="!msg()!.ok">{{ msg()!.text }}</div> }
@@ -296,6 +298,19 @@ export class AccountPage implements OnInit {
   labels = LABELS;
 
   tab = signal<Tab>('orders');
+  /** The tab in the address (?tab=…), so back returns to the tab before. */
+  tabParam = input<string | undefined>(undefined, { alias: 'tab' });
+  private route = inject(ActivatedRoute);
+  private followAddress = effect(() => {
+    const t = this.tabParam() as Tab;
+    this.tab.set(TABS.includes(t) ? t : 'orders');
+  }, { allowSignalWrites: true });
+
+  go(t: Tab) {
+    if (t === this.tab()) return;
+    this.tab.set(t);
+    this.router.navigate([], { relativeTo: this.route, queryParams: { tab: t === 'orders' ? null : t }, queryParamsHandling: 'merge', info: TAB });
+  }
   orders = signal<Order[]>([]);
   loadingOrders = signal(true);
   open = signal<string | null>(null);

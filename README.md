@@ -55,7 +55,7 @@ Backend (116 tests): what is sent to PhonePe and Razorpay and what happens when 
 ```powershell
 cd backend; .\mvnw.cmd test
 ```
-Frontend (308 tests, headless Chrome): the shop assistant's answers in both languages, its window and voice, every page and service, including checkout and retrying a payment, the PhonePe return page, Razorpay, login, My account, tracking, product pages, cart, reviews, admin dashboard and team, policies, both languages, and checks that no page links to `/superadmin`.
+Frontend (320 tests, headless Chrome): the back button, the shop assistant's answers in both languages, its window and voice, every page and service, including checkout and retrying a payment, the PhonePe return page, Razorpay, login, My account, tracking, product pages, cart, reviews, admin dashboard and team, policies, both languages, and checks that no page links to `/superadmin`.
 ```powershell
 cd frontend; npm run test:ci
 ```

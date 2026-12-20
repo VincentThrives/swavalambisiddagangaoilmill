@@ -72,6 +72,9 @@ export class CartService {
 
   clear() { this.lines.set([]); }
 
+  /** The cart as last saved, also by another page or tab. */
+  reload() { this.lines.set(this.restore()); }
+
   /** Keep cart prices in step with the latest catalogue. */
   syncPrices(products: Product[]) {
     const byId = new Map<number, Variant>();

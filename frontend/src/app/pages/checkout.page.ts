@@ -2,7 +2,7 @@ import { CdnPipe } from '../core/cdn.pipe';
 import { OilArtPipe } from '../core/oil-art';
 import { AccountService, SavedAddress } from '../core/account.service';
 import { BrandIconComponent } from '../components/brand-icon.component';
-import { Component, computed, inject, signal } from '@angular/core';
+import { HostListener, Component, computed, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -429,6 +429,9 @@ export class CheckoutPage {
   }
 
   constructor() {
+    const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+    const start = this.router.getCurrentNavigation();
+    if (start?.trigger === 'popstate' || (start && !start.previousNavigation && nav?.type === 'back_forward')) this.leaveIfPaid();
     if (this.account.loggedIn()) {
       this.account.addresses().subscribe({ next: a => this.saved.set(a), error: () => { /* guest checkout still works */ } });
     }
@@ -440,6 +443,19 @@ export class CheckoutPage {
       },
       error: () => { /* server decides the gateway if settings can't load */ },
     });
+  }
+
+  /** Back to a checkout that was already paid: there is nothing left to buy here, so show the shop. */
+  private leaveIfPaid() {
+    if (!this.cart.count() && sessionStorage.getItem('sso-last-order')) setTimeout(() => this.router.navigateByUrl('/', { replaceUrl: true }));
+  }
+
+  /** Back from the payment page, and the browser shows this page exactly as it was left. */
+  @HostListener('window:pageshow', ['$event']) onShow(e: PageTransitionEvent) {
+    if (!e.persisted) return;
+    this.cart.reload();
+    this.busy.set(false);
+    this.leaveIfPaid();
   }
 
   fee = () => this.cart.deliveryFee(this.form.fulfilment === 'PICKUP');
@@ -514,7 +530,7 @@ export class CheckoutPage {
     sessionStorage.removeItem(PENDING_KEY);
     this.cart.clear();
     sessionStorage.setItem('sso-last-order', JSON.stringify(paid));
-    this.router.navigate(['/order', paid.orderNo]);
+    this.router.navigate(['/order', paid.orderNo], { replaceUrl: true }); // back skips the finished checkout
   }
 
   private readPending(): { key: string; orderNo: string } | null {
